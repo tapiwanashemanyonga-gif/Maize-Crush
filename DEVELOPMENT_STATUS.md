@@ -471,7 +471,7 @@ Complete physical Android WebView validation on a modest/older phone and a curre
 - Next step: run the new focused regression tests, full Node suite, Android debug and unsigned release builds, then inspect browser/phone/tablet QA on the exact PR head. Do not merge until all required checks pass and a renderer-loss test limitation is clearly documented if physical process-kill testing cannot be run.
 
 
-## Stage 32 — Harvest Trail loading priority and road-clear homesteads (2026-11-28, CI pending)
+## Stage 32 — Harvest Trail loading priority and road-clear homesteads (2026-11-29, merged)
 
 - Re-checked main after Stage 31 merge 0b157106eefe4efdf40992b566d80a98b11e8e7c. Stage 31 PR #144 passed all four required workflows on exact head 9a07e1be5d69a6e457775f34a1445e784350f412: gameplay/security 145/145, Android debug APK, unsigned release candidate, and browser visual QA. The QA artifact was downloaded and inspected at 390×844 and 1024×768; the optional emulator diagnostic was skipped. Physical Android renderer-kill and memory-pressure validation remain release gates.
 - Screenshot and source review found a real placement defect: the western settlement anchor was only 4.5m from the road centreline. Because the authored main house is offset within its model and rotated 180 degrees, the house was effectively placed over the road. The eastern settlement's 22m yard also reached into the road corridor.
@@ -480,3 +480,12 @@ Complete physical Android WebView validation on a modest/older phone and a curre
 - Keep all 3D models bundled/offline and keep the browser and Android WebView runtimes byte-for-byte identical. Add regression assertions for loading order, progress reporting, and homestead/road clearance; update the service-worker cache-version assertion. No puzzle rules, scores, progression or permissions change in this stage.
 - Validation must complete on the exact Stage 32 PR head: focused and full Node tests, generated GLB geometry/size checks, Android debug APK and unsigned release candidate, and browser screenshots/results on compact phone and tablet. Inspect the new settlement screenshots manually; do not merge if any house or yard overlaps the asphalt. No production signing or publishing is authorized.
 - Next: use the corrected, faster-loading Harvest Trail as the base for Stage 33 gameplay improvements—more varied early-level objectives, better difficulty ramp, clearer special-crop effects and more satisfying harvest feedback—without changing the original connect-not-swap rules.
+
+
+## Stage 33 — Distinct special-harvest feedback (2026-11-29, implementation in review)
+
+- Inspected the merged main head `f84b41f934daf8e23af798756766533c296a346c`, gameplay engine, existing objective/mission rotation, board-shape progression, special-clear rules, crop animations and browser/Android parity. Levels 1–8 already introduce focused and mixed objectives; special mechanics already exist for four-, five- and seven-crop chains. Avoid duplicating these systems or changing the connect-not-swap rules.
+- Found a specific feedback gap: the Seed Burst clears at most a 3×3 area (up to nine cells), while the generic special sparkle class was only applied to clears of ten or more cells. A successful four-crop Seed Burst therefore used ordinary clearing visuals despite announcing a special harvest.
+- Add an explicit effect kind to the shared clear animation. Seed Burst, Golden Harvest and Harvest Storm now always receive the special sparkle layer, with distinct green, gold and electric-blue accents respectively. Ordinary cascades keep their existing appearance. Respect the existing reduced-motion preference.
+- Mirror the gameplay and CSS changes byte-for-byte into Android WebView assets and extend the crop-animation regression test to cover the three effect classes and the four-crop path. No objective targets, scores, progression, permissions, ads or save formats are changed.
+- Required validation: focused crop-animation tests and full Node suite; Android/browser asset parity; browser visual QA for the three special effects on compact phone and tablet; Android debug and unsigned release builds. Physical Android testing remains a separate release gate.

@@ -1069,6 +1069,14 @@ body.focus-play .crop-tile{width:100%;height:100%;min-width:0;min-height:0;aspec
 @keyframes harvest-spark-burst{from{opacity:.95;transform:scale(.28) rotate(-18deg)}to{opacity:0;transform:scale(1.28) rotate(18deg)}}
 @media(prefers-reduced-motion:reduce){.crop-tile.special-clearing.harvest-impact::after{display:none;animation:none!important}}
 
+/* Special harvest types use distinct colours so the effect matches the announced power. */
+.crop-tile.seed-burst-clearing.harvest-impact::before{border-color:#b9f58c;box-shadow:0 0 16px #8ee56dcc}
+.crop-tile.seed-burst-clearing.harvest-impact::after{background:repeating-conic-gradient(from 0deg,#d9ffc5 0deg 7deg,transparent 7deg 30deg)}
+.crop-tile.golden-harvest-clearing.harvest-impact::before{border-color:#ffe18a;box-shadow:0 0 18px #ffd45cdd}
+.crop-tile.golden-harvest-clearing.harvest-impact::after{background:repeating-conic-gradient(from 0deg,#fff1a8 0deg 6deg,transparent 6deg 28deg)}
+.crop-tile.harvest-storm-clearing.harvest-impact::before{border-color:#9beaff;box-shadow:0 0 20px #54c9ffdd}
+.crop-tile.harvest-storm-clearing.harvest-impact::after{background:repeating-conic-gradient(from 0deg,#d8f8ff 0deg 4deg,transparent 4deg 24deg)}
+
 
 /* Harvest Trail home screen: a full-world journey, not a hidden level picker. */
 #level-map.level-map{box-sizing:border-box;position:fixed;z-index:1000;inset:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:100dvh;overflow-x:hidden;overflow-y:auto;padding:clamp(14px,3vw,34px) max(14px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));border:0;border-radius:0;color:#fff8df;background:radial-gradient(ellipse at 12% 8%,#f5c75e38 0 7%,transparent 29%),radial-gradient(ellipse at 88% 17%,#6cae5140 0 10%,transparent 32%),radial-gradient(ellipse at 50% 100%,#1d7043 0 18%,transparent 57%),linear-gradient(155deg,#173f2c 0%,#245a39 42%,#153a2a 100%);box-shadow:none;overscroll-behavior:contain}
