@@ -364,7 +364,16 @@ function findMismatchPair(tiles) {
 }
 
 async function dragPath(page, tiles, verifySelection = false, release = true) {
-  await page.mouse.move(tiles[0].box.x, tiles[0].box.y);
+  const first = tiles[0];
+  if (verifySelection) {
+    // Wait for refill/arrival animations, then let Playwright verify that the
+    // exact starting tile is stable, visible and receives pointer events.
+    await waitForBoardAnimations(page);
+    const selector = `#game-board .crop-tile[data-row="${first.row}"][data-col="${first.col}"]`;
+    await page.locator(selector).hover({ timeout: 5000 });
+  } else {
+    await page.mouse.move(first.box.x, first.box.y);
+  }
   await page.mouse.down();
   if (verifySelection) {
     await page.waitForFunction(

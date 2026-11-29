@@ -1,6 +1,6 @@
 # Maize Crush development status
 
-Last reviewed: 2026-11-28
+Last reviewed: 2026-11-29
 
 ## Current verified baseline
 
@@ -489,3 +489,10 @@ Complete physical Android WebView validation on a modest/older phone and a curre
 - Add an explicit effect kind to the shared clear animation. Seed Burst, Golden Harvest and Harvest Storm now always receive the special sparkle layer, with distinct green, gold and electric-blue accents respectively. Ordinary cascades keep their existing appearance. Respect the existing reduced-motion preference.
 - Mirror the gameplay and CSS changes byte-for-byte into Android WebView assets and extend the crop-animation regression test to cover the three effect classes and the four-crop path. No objective targets, scores, progression, permissions, ads or save formats are changed.
 - Required validation: focused crop-animation tests and full Node suite; Android/browser asset parity; browser visual QA for the three special effects on compact phone and tablet; Android debug and unsigned release builds. Physical Android testing remains a separate release gate.
+
+
+### Stage 33 browser-QA follow-up (2026-11-29)
+
+- The latest Stage 33 head `9d78f830bb2337556cfb02d6f9a4c78f70107556` passed the gameplay/security workflow, Android debug APK and unsigned release-candidate build. Browser visual QA failed inside the tablet long-session soak while waiting for the first crop in a drag path to become selected (`dragPath`, line 370). The mobile profile completed all 20 harvests and stable-checkpoint checks; the tablet soak did not complete, so Stage 33 is not ready to merge.
+- Hardened the browser QA drag helper to wait for the board to settle and use Playwright's exact-tile hover/stability check before the real mouse-down. The remaining path is still exercised through mouse movement and pointer capture; no gameplay input or matching rules are changed.
+- Re-run gameplay, Android debug/release-candidate and phone/tablet browser QA on the updated exact head. Merge only when the browser job passes and its fresh artifact is reviewed.
