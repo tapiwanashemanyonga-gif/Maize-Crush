@@ -1,6 +1,6 @@
 # Maize Crush development status
 
-Last reviewed: 2026-11-29
+Last reviewed: 2026-11-28
 
 ## Current verified baseline
 
@@ -478,7 +478,7 @@ Complete physical Android WebView validation on a modest/older phone and a curre
 - Move the two settlement anchors to 16.2m from the road centreline (east +16.2m, west −16.2m). At the existing 0.72 scale, their 22m yards begin 8.28m from the centreline, beyond the 6.15m road shoulder and 8.15m outer drainage ditch. Keep the settlement within the phone/tablet camera framing; the browser QA nearest-settlement bound is updated to 23m. Move the first farmstead anchor to +17.5m; its nearest authored tree canopy is then outside the road shoulder.
 - Change world loading from four competing GLB imports to a staged sequence: load the terrain/continuous road first, then load the farmstead and two settlement instances. The road can become visible before optional buildings finish decoding. Expose live loading status to the Harvest Trail dialog (Loading road and terrain…, then Road and terrain ready · loading homesteads…, then Harvest Trail ready). Bump the service-worker shell cache from v28 to v29 and mirror it to Android so web users receive the updated game.js instead of a stale cached script.
 - Keep all 3D models bundled/offline and keep the browser and Android WebView runtimes byte-for-byte identical. Add regression assertions for loading order, progress reporting, and homestead/road clearance; update the service-worker cache-version assertion. No puzzle rules, scores, progression or permissions change in this stage.
-- Exact Stage 32 PR head e32a9030ee7e26ddef45ac7bbd82f12652e570b7 passed gameplay/security checks (145/145), Android debug APK, unsigned release candidate and browser visual QA. Screenshots/results were inspected on compact phone, phone, tablet and landscape; no yard or house occupied the asphalt corridor. Optional emulator diagnostics were skipped. PR #145 was squash-merged on 2026-11-29 as f84b41f934daf8e23af798756766533c296a346c. Physical Android performance and renderer-loss validation remain separate release gates. No production signing or publishing is authorized.
+- Validation must complete on the exact Stage 32 PR head: focused and full Node tests, generated GLB geometry/size checks, Android debug APK and unsigned release candidate, and browser screenshots/results on compact phone and tablet. Inspect the new settlement screenshots manually; do not merge if any house or yard overlaps the asphalt. No production signing or publishing is authorized.
 - Next: use the corrected, faster-loading Harvest Trail as the base for Stage 33 gameplay improvements—more varied early-level objectives, better difficulty ramp, clearer special-crop effects and more satisfying harvest feedback—without changing the original connect-not-swap rules.
 
 
