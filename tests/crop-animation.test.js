@@ -22,6 +22,14 @@ test("harvest clear and refill animations stay in sync across browser and Androi
   assert.ok(browserCss.includes("repeating-conic-gradient(from 0deg,#fff8 0deg 5deg,transparent 5deg 30deg)"));
   assert.ok(browserCss.includes("@keyframes harvest-spark-burst"));
   assert.ok(browserCss.includes("@media(prefers-reduced-motion:reduce){.crop-tile.special-clearing.harvest-impact::after{display:none;animation:none!important}}"));
+  assert.ok(browserGame.includes('function clearCells(cells,delay,effectKind="normal")'));
+  assert.ok(browserGame.includes('if(unique.length>=10||effectKind!=="normal")'));
+  assert.ok(browserGame.includes('storm?"harvest-storm":seedBurst?"seed-burst":special.length?"golden-harvest":"normal"'));
+  for (const effect of ["seed-burst","golden-harvest","harvest-storm"]) {
+    assert.ok(browserGame.includes('effectKind+"-clearing"'));
+    assert.ok(browserCss.includes(".crop-tile."+effect+"-clearing.harvest-impact::before"));
+    assert.ok(browserCss.includes(".crop-tile."+effect+"-clearing.harvest-impact::after"));
+  }
   assert.ok(browserCss.includes("transition-delay:var(--harvest-delay,0ms)"));
   assert.ok(browserCss.includes(".crop-tile.harvest-impact::before{display:none;animation:none!important}"));
   assert.ok(browserGame.includes("lastObjectiveProgressKey=null;"));

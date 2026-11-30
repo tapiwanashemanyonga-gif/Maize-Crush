@@ -364,18 +364,47 @@ function findMismatchPair(tiles) {
 }
 
 async function dragPath(page, tiles, verifySelection = false, release = true) {
-  await page.mouse.move(tiles[0].box.x, tiles[0].box.y);
+  let points = tiles.map(tile => ({
+    row: tile.row,
+    col: tile.col,
+    x: tile.box.x,
+    y: tile.box.y
+  }));
+  if (verifySelection) {
+    // The board snapshot may predate the final arrival transform. Wait first,
+    // then resolve every path point from the live tile rectangles. This keeps
+    // the test on the actual crop buttons without locator.hover's tablet
+    // actionability timeout, while still exercising real pointer capture.
+    await waitForBoardAnimations(page);
+    points = await page.evaluate(path => path.map(({ row, col }) => {
+      const tile = document.querySelector(
+        `#game-board .crop-tile[data-row="${row}"][data-col="${col}"]`
+      );
+      if (!tile) return null;
+      const rect = tile.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      if (rect.width <= 0 || rect.height <= 0 ||
+          x < 0 || x > innerWidth || y < 0 || y > innerHeight) return null;
+      return { row, col, x, y };
+    }), points);
+    if (points.some(point => !point)) {
+      throw new Error("A crop in the drag path was not visible after board animations settled.");
+    }
+  }
+  await page.mouse.move(points[0].x, points[0].y);
   await page.mouse.down();
   if (verifySelection) {
-    await page.waitForFunction(
-      () => document.querySelectorAll("#game-board .crop-tile[aria-pressed='true']").length === 1,
-      null,
-      { timeout: 5000 }
-    );
+    await page.waitForFunction(({ row, col }) => {
+      const selected = document.querySelectorAll("#game-board .crop-tile[aria-pressed='true']");
+      return selected.length === 1 &&
+        Number(selected[0].dataset.row) === row &&
+        Number(selected[0].dataset.col) === col;
+    }, { row: points[0].row, col: points[0].col }, { timeout: 5000 });
   }
-  for (let index = 1; index < tiles.length; index++) {
-    const tile = tiles[index];
-    await page.mouse.move(tile.box.x, tile.box.y, { steps: 10 });
+  for (let index = 1; index < points.length; index++) {
+    const point = points[index];
+    await page.mouse.move(point.x, point.y, { steps: 10 });
     if (verifySelection) {
       const expectedLength = index + 1;
       await page.waitForFunction(
