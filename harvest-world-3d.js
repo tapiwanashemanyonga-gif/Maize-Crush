@@ -70,7 +70,7 @@ function moveTractor(position,animate){
 function buildWorld(startLevel){
  assetsReady=false;farmsteadLoaded=false;terrainLoaded=false;settlementLoaded=false;farmsteadMeshCount=0;terrainMeshCount=0;settlementMeshCount=0;settlementAnchors=[];terrainAnchor=null;
  pageStart=Math.floor((Math.max(1,Number(startLevel)||1)-1)/4)*4+1;
- scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.48,.76,.91,1);scene.shadowsEnabled=true;scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogColor=new BABYLON.Color3(.48,.76,.91);scene.fogDensity=.0011;
+ scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(0,0,0,0);scene.shadowsEnabled=true;scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogColor=new BABYLON.Color3(.48,.76,.91);scene.fogDensity=.0011;
  const hemi=new BABYLON.HemisphericLight("sky-light",new BABYLON.Vector3(0,1,0),scene);hemi.intensity=.68;hemi.groundColor=new BABYLON.Color3(.30,.24,.16);
  const sun=new BABYLON.DirectionalLight("sunlight",new BABYLON.Vector3(-.55,-1,.35),scene);sun.position=new BABYLON.Vector3(30,55,-20);sun.intensity=1.18;sun.shadowMinZ=1;sun.shadowMaxZ=180;
  shadowGenerator=new BABYLON.ShadowGenerator(1024,sun);shadowGenerator.useBlurExponentialShadowMap=true;shadowGenerator.blurKernel=18;shadowGenerator.setDarkness(.30);shadowGenerator.bias=.0005;shadowGenerator.normalBias=.025;shadowGenerator.transparencyShadow=true;
@@ -149,7 +149,7 @@ function focusLevel(level,animate){
 function start(canvasId,level){
  const canvas=document.getElementById(canvasId);if(!canvas||!root.BABYLON)return false;
  if(engine){if(scene&&camera)scene.stopAnimation(camera);engine.dispose();engine=null;scene=null;camera=null;gateMeshes=[]}
- try{engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true,powerPreference:"high-performance"});const mobile=window.matchMedia("(max-width: 700px)").matches;const pixelRatio=Math.max(1,window.devicePixelRatio||1);renderPixelRatio=Math.min(pixelRatio,mobile?1.25:1.5);engine.setHardwareScalingLevel(1/renderPixelRatio);buildWorld(level||1);focusLevel(level||pageStart,false);const renderFrame=()=>{if(scene)scene.render()};engine.runRenderLoop(renderFrame);if(!resizeBound){window.addEventListener("resize",()=>engine&&engine.resize());resizeBound=true}if(!visibilityBound){document.addEventListener("visibilitychange",()=>{if(!engine)return;if(document.hidden)engine.stopRenderLoop();else engine.runRenderLoop(renderFrame)});visibilityBound=true}return true}catch(error){console.error("3D Harvest World failed:",error);return false}
+ try{engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true,alpha:true,powerPreference:"high-performance"});const mobile=window.matchMedia("(max-width: 700px)").matches;const pixelRatio=Math.max(1,window.devicePixelRatio||1);renderPixelRatio=Math.min(pixelRatio,mobile?1.25:1.5);engine.setHardwareScalingLevel(1/renderPixelRatio);buildWorld(level||1);focusLevel(level||pageStart,false);const renderFrame=()=>{if(scene)scene.render()};engine.runRenderLoop(renderFrame);if(!resizeBound){window.addEventListener("resize",()=>engine&&engine.resize());resizeBound=true}if(!visibilityBound){document.addEventListener("visibilitychange",()=>{if(!engine)return;if(document.hidden)engine.stopRenderLoop();else engine.runRenderLoop(renderFrame)});visibilityBound=true}return true}catch(error){console.error("3D Harvest World failed:",error);return false}
 }
 function getKopjeScreenBounds(){
  if(!engine||!scene||!camera||!terrainAnchor)return[];
