@@ -11,6 +11,12 @@ test("3D Harvest World is a Babylon scene shared with Android", () => {
  const androidGame = fs.readFileSync(path.join(root, "android/app/src/main/assets/game.js"), "utf8");
  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
  const androidHtml = fs.readFileSync(path.join(root, "android/app/src/main/assets/index.html"), "utf8");
+ const sceneCss=fs.readFileSync(path.join(root,"styles.css"),"utf8");
+ const backdrop=fs.readFileSync(path.join(root,"assets/harvest-world.svg"),"utf8");
+ assert.ok(web.includes("new BABYLON.Color4(0,0,0,0)")&&web.includes("alpha:true"),"the 3D canvas must remain transparent over the permanent countryside");
+ assert.ok(sceneCss.includes('url("./assets/harvest-world.svg")'),"the countryside must be visible before 3D models finish decoding");
+ assert.ok(backdrop.includes('id="zimbabwe-homestead-west"')&&backdrop.includes('id="zimbabwe-homestead-east"'),"the immediate offline backdrop must include permanent rural homes");
+ assert.ok(game.includes("Zimbabwe countryside · choose your next harvest")&&!game.includes("statusElement.textContent=status"),"asset progress must not replace the always-ready countryside message");
  assert.equal(android, web, "Android 3D runtime must match browser runtime");
  assert.equal(androidGame, game, "Android game progression must match browser progression");
  assert.equal(androidHtml, html, "Android HTML must match browser HTML");
