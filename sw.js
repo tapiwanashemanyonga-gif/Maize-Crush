@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "maize-crush-shell-v29";
+const CACHE_NAME = "maize-crush-shell-v30";
 const APP_SHELL = [
   "./",
   "./index.html",
