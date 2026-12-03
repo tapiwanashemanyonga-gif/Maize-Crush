@@ -188,7 +188,7 @@ function renderBoard(){
 const previousTiles=new Map(tileElements),nextTiles=new Map(),svgNS="http://www.w3.org/2000/svg";
 let trail=boardEl.querySelector(".connection-trail");
 if(!trail){trail=document.createElementNS(svgNS,"svg");trail.setAttribute("class","connection-trail");trail.setAttribute("aria-hidden","true");const line=document.createElementNS(svgNS,"polyline"),marker=document.createElementNS(svgNS,"circle");line.setAttribute("class","connection-line");marker.setAttribute("class","connection-endpoint");trail.append(line,marker);boardEl.prepend(trail)}
-connectionLine=trail.querySelector(".connection-line");connectionEndpoint=trail.querySelector(".connection-endpoint");renderedPathKeys.clear();renderedHintKeys.clear();renderedLastPathKey=null;
+connectionLine=trail.querySelector(".connection-line");connectionEndpoint=trail.querySelector(".connection-endpoint");
 const shape=G.boardShapeForLevel(level),shapeLabel=$("board-shape-label");if(shapeLabel)shapeLabel.textContent=shape.label+" · "+shape.rows+"×"+shape.cols;boardEl.setAttribute("aria-label",shape.label+" "+shape.rows+" by "+shape.cols+" crop board");
 const objective=G.objectiveForLevel(level),deliveryPlots=!dailyMode&&objective.type==="multi"&&objective.tasks.some(task=>task.type==="delivery")?G.deliveryPlotsForLevel(level):[],collectedDeliveryPlots=new Set(objectiveState&&objectiveState.deliveryCollected||[]);
 boardEl.style.gridTemplateColumns="repeat("+Math.max(...board.map(row=>row.length))+",minmax(0,1fr))";boardEl.style.gridTemplateRows="repeat("+board.length+",minmax(0,1fr))";
