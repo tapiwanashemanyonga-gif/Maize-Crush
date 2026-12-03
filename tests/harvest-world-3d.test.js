@@ -15,7 +15,7 @@ test("3D Harvest World is a Babylon scene shared with Android", () => {
  const backdrop=fs.readFileSync(path.join(root,"assets/harvest-world.svg"),"utf8");
  assert.ok(web.includes("new BABYLON.Color4(0,0,0,0)")&&web.includes("alpha:true"),"the 3D canvas must remain transparent over the permanent countryside");
  assert.ok(sceneCss.includes('url("./assets/harvest-world.svg")'),"the countryside must be visible before 3D models finish decoding");
- assert.ok(backdrop.includes('id="zimbabwe-homestead-west"')&&backdrop.includes('id="zimbabwe-homestead-east"'),"the immediate offline backdrop must include permanent rural homes");
+ assert.ok(backdrop.includes('id="zimbabwe-brick-house-west"')&&backdrop.includes('id="zimbabwe-brick-house-east"'),"the immediate offline backdrop must include permanent rural homes");
  assert.ok(game.includes("Zimbabwe countryside · choose your next harvest")&&!game.includes("statusElement.textContent=status"),"asset progress must not replace the always-ready countryside message");
  assert.equal(android, web, "Android 3D runtime must match browser runtime");
  assert.equal(androidGame, game, "Android game progression must match browser progression");
@@ -91,7 +91,7 @@ test("3D Harvest World is a Babylon scene shared with Android", () => {
  assert.ok(web.includes("Road and terrain ready · loading homesteads…"), "the playable road must be reported ready before optional houses");
  assert.ok(web.includes("const optionalAssetsPromise=terrainPromise.then"), "homestead GLBs must not compete with the initial terrain import");
  assert.ok(web.includes("get loadingStatus(){return loadStatus}") && web.includes("set onLoadProgress(callback)"), "the map must expose and report real asset loading progress");
- assert.ok(game.includes("window.HarvestWorld3D.onLoadProgress=status=>"), "the Harvest Trail must display the current asset loading stage");
+ assert.ok(game.includes("window.HarvestWorld3D.onLoadProgress=()=>"), "the Harvest Trail must display the current asset loading stage");
  assert.ok(web.includes("settlementEastZ=38,settlementEastX=roadX(settlementEastZ)+16.2") && web.includes("settlementWestZ=74,settlementWestX=roadX(settlementWestZ)-16.2"), "both 22m homestead yards must clear the 8.15m drainage ditch");
  assert.ok(web.includes("farmsteadZ=14,farmsteadX=roadX(farmsteadZ)+17.5"), "the first farmstead and its roadside tree must remain outside the asphalt shoulder");
  assert.ok(web.includes("farmsteadZ=14,farmsteadX=roadX(farmsteadZ)+17.5"));
