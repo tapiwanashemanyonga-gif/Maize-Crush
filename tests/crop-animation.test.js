@@ -11,17 +11,20 @@ test("harvest clear and refill animations stay in sync across browser and Androi
   const androidCss = fs.readFileSync(path.join(root, "android/app/src/main/assets/styles.css"), "utf8");
   assert.equal(androidGame, browserGame, "Android gameplay renderer must match browser gameplay");
   assert.equal(androidCss, browserCss, "Android board styling must match browser styling");
-  assert.ok(browserGame.includes('tile.style.animationDelay=(((board.length-1-r)*9)+(c*5))+"ms";'));
   assert.ok(browserCss.includes(".crop-tile.clearing{opacity:0;transform:scale(.34) rotate(9deg)"));
-  assert.ok(browserGame.includes('tile.style.setProperty("--harvest-delay",Math.min(70,index*5)+"ms")'));
   assert.ok(browserGame.includes('tile.classList.add("harvest-impact","clearing")'));
-  assert.ok(browserGame.includes("Math.max(delay,180)+70"));
+  assert.ok(browserGame.includes("Math.max(delay,180)+35"));
   assert.ok(browserCss.includes(".crop-tile.harvest-impact::before"));
   assert.ok(browserCss.includes("@keyframes harvest-ring"));
   assert.ok(browserCss.includes(".crop-tile.special-clearing.harvest-impact::after"));
   assert.ok(browserCss.includes("repeating-conic-gradient(from 0deg,#fff8 0deg 5deg,transparent 5deg 30deg)"));
   assert.ok(browserCss.includes("@keyframes harvest-spark-burst"));
   assert.ok(browserCss.includes("@media(prefers-reduced-motion:reduce){.crop-tile.special-clearing.harvest-impact::after{display:none;animation:none!important}}"));
+  assert.ok(browserGame.includes("const previousTiles=new Map(tileElements)"), "board rendering must reuse existing crop DOM nodes");
+  assert.ok(browserGame.includes("boardEl.insertBefore(tile,next||null)"), "new crops must be inserted without rebuilding the board");
+  assert.ok(!browserGame.includes('boardEl.innerHTML=""'), "harvests must not blank and recreate the whole board");
+  assert.ok(!browserGame.includes('tile.style.setProperty("--harvest-delay"'), "all matched crops should clear together without a staggered flash");
+  assert.ok(!browserCss.includes(".crop-tile.tile-arrive{animation:crop-arrive"), "refills must not replay a board-wide entrance animation");
   assert.ok(browserGame.includes('function clearCells(cells,delay,effectKind="normal")'));
   assert.ok(browserGame.includes('if(unique.length>=10||effectKind!=="normal")'));
   assert.ok(browserGame.includes('storm?"harvest-storm":seedBurst?"seed-burst":special.length?"golden-harvest":"normal"'));
@@ -30,7 +33,6 @@ test("harvest clear and refill animations stay in sync across browser and Androi
     assert.ok(browserCss.includes(".crop-tile."+effect+"-clearing.harvest-impact::before"));
     assert.ok(browserCss.includes(".crop-tile."+effect+"-clearing.harvest-impact::after"));
   }
-  assert.ok(browserCss.includes("transition-delay:var(--harvest-delay,0ms)"));
   assert.ok(browserCss.includes(".crop-tile.harvest-impact::before{display:none;animation:none!important}"));
   assert.ok(browserGame.includes("lastObjectiveProgressKey=null;"));
   assert.ok(browserGame.includes("objective-progress-pop"));
@@ -39,5 +41,4 @@ test("harvest clear and refill animations stay in sync across browser and Androi
   assert.ok(browserCss.includes("@keyframes objective-progress-pop"));
   assert.ok(browserCss.includes("@media(prefers-reduced-motion:reduce){.objective-card.objective-progress-pop{animation:none!important}}"));
   assert.ok(browserCss.includes("translateY(-28px) scale(.82)"));
-  assert.ok(browserCss.includes("@media(prefers-reduced-motion:reduce){.crop-tile.tile-arrive{animation:none}}"));
 });
