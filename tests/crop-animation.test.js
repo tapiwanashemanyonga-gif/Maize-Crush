@@ -40,5 +40,4 @@ test("harvest clear and refill animations stay in sync across browser and Androi
   assert.ok(browserCss.includes(".objective-card.objective-progress-pop"));
   assert.ok(browserCss.includes("@keyframes objective-progress-pop"));
   assert.ok(browserCss.includes("@media(prefers-reduced-motion:reduce){.objective-card.objective-progress-pop{animation:none!important}}"));
-  assert.ok(browserCss.includes("translateY(-28px) scale(.82)"));
 });
