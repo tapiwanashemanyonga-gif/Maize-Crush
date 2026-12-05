@@ -1616,3 +1616,8 @@ body.focus-play .crop-tile{width:100%;height:100%;min-width:0;min-height:0;aspec
  #level-map #level-map-status{bottom:58px!important;font-size:9px!important;padding:5px 10px!important}
  #level-map #map-play-current{bottom:7px!important;min-height:42px!important;width:min(58vw,300px)!important}
 }
+
+/* Honor the device accessibility preference across every animated game surface. */
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
