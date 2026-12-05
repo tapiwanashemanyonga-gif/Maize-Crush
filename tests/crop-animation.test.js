@@ -20,6 +20,8 @@ test("harvest clear and refill animations stay in sync across browser and Androi
   assert.ok(browserCss.includes("repeating-conic-gradient(from 0deg,#fff8 0deg 5deg,transparent 5deg 30deg)"));
   assert.ok(browserCss.includes("@keyframes harvest-spark-burst"));
   assert.ok(browserCss.includes("@media(prefers-reduced-motion:reduce){.crop-tile.special-clearing.harvest-impact::after{display:none;animation:none!important}}"));
+  assert.match(browserCss,/\/\* Honor the device accessibility preference across every animated game surface\. \*\//);
+  assert.match(browserCss,/@media\(prefers-reduced-motion:reduce\)\{\s*\*,\*::before,\*::after\{scroll-behavior:auto!important;animation-duration:\.01ms!important;animation-iteration-count:1!important;transition-duration:\.01ms!important\}\s*\}/);
   assert.ok(browserGame.includes("const previousTiles=new Map(tileElements)"), "board rendering must reuse existing crop DOM nodes");
   assert.ok(!browserGame.includes("renderedPathKeys.clear()"), "incremental refills must preserve path-diff state so old highlights are cleared correctly");
   assert.ok(browserGame.includes("boardEl.insertBefore(tile,next||null)"), "new crops must be inserted without rebuilding the board");
