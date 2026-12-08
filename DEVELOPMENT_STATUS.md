@@ -540,3 +540,12 @@ Complete physical Android WebView validation on a modest/older phone and a curre
 - Current main remains `7477dafaa3d787728e23a6840cd1ccfc255a113d`; scheduled Android build run 47606510062 completed successfully on that exact SHA. PR #149 remains open pending status-log update and final review.
 - Remaining release gates: physical Android testing, low-memory/frame-time profiling, TalkBack/manual accessibility verification, long-session and save/restore checks, store/privacy review, and user-controlled production signing. No release signing or publishing is authorized.
 - Next: merge only after the updated PR checks pass; then verify all post-merge mainline workflows and Pages deployment. After that, prioritise Android TalkBack labels and focus order.
+
+## Stage 37 — reduced-motion accessibility merged (2026-12-08)
+
+- Merged PR [#149](https://github.com/tapiwanashemanyonga-gif/Maize-Crush/pull/149) by squash into `main`; merge commit: `573100d870a888310699d9b41761b1bee6877361`.
+- Includes global `prefers-reduced-motion: reduce` handling in browser CSS and Android WebView CSS, plus regression assertions in `tests/crop-animation.test.js`. Gameplay rules, save format, permissions, ads and signing assets were unchanged.
+- Before merge, all six reported PR check runs were terminal: gameplay tests, Android debug build, unsigned release candidate and browser visual QA passed; optional emulator diagnostic was skipped. Mainline Android APK workflow had also passed on prior main SHA `7477dafaa3d787728e23a6840cd1ccfc255a113d` (run [47992735368](https://github.com/tapiwanashemanyonga-gif/Maize-Crush/actions/runs/47992735368)).
+- Post-merge workflows for `573100d870a888310699d9b41761b1bee6877361` were queued at the time of this update; their results are not yet verified. No physical-device or live TinyFish verification is claimed in this cycle.
+- Remaining release gates: post-merge CI and Pages deployment verification; hands-on Android phone/tablet tests; TalkBack and external-keyboard checks; low-memory/frame-time profiling; long-session/save-restore and device-transfer checks; final identity/permissions/store review; user-controlled production signing. No signing or publishing performed.
+- Next milestone: confirm all post-merge workflows and the deployed browser build, then prioritise Android TalkBack labels/focus order and physical-device accessibility validation.
