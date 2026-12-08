@@ -530,3 +530,13 @@ Complete physical Android WebView validation on a modest/older phone and a curre
 - No puzzle rules, progression/save formats, ads, Android identity, permissions or production credentials changed. The PR remains merged; no open implementation branch is waiting for this fix.
 - Remaining release gates: physical Android/WebView validation on actual modest and current devices, TalkBack and external-keyboard hands-on checks, low-memory/frame-time profiling, backup/device-transfer and lifecycle checks, final identity/permission/store review, and user-controlled production signing.
 - Next milestone: confirm post-merge CI and deployed web preview for this exact commit; then address the highest-risk remaining physical-device accessibility/performance gap rather than repeating already-passed gameplay tests.
+
+
+## Stage 36 — reduced-motion accessibility (2026-12-05, implementation in review)
+
+- PR [#149](https://github.com/tapiwanashemanyonga-gif/Maize-Crush/pull/149) adds a global `prefers-reduced-motion: reduce` rule for all game UI animations and transitions, with smooth scrolling disabled. The rule is mirrored in Android WebView CSS.
+- Added regression assertions in `tests/crop-animation.test.js` for the global rule; no gameplay rules, save formats, permissions, art, ads or signing material changed.
+- PR head: `3ee74f951f55606283b12fb6eab4c3c6feea3019`. All four PR workflows passed: gameplay checks run 47524541508; Android debug APK run 47524541549; unsigned release candidate run 47524541564; browser visual QA/build run 47524541520. The Android debug artifact is present (7,081,642 bytes). These are PR-head checks, not post-merge checks.
+- Current main remains `7477dafaa3d787728e23a6840cd1ccfc255a113d`; scheduled Android build run 47606510062 completed successfully on that exact SHA. PR #149 remains open pending status-log update and final review.
+- Remaining release gates: physical Android testing, low-memory/frame-time profiling, TalkBack/manual accessibility verification, long-session and save/restore checks, store/privacy review, and user-controlled production signing. No release signing or publishing is authorized.
+- Next: merge only after the updated PR checks pass; then verify all post-merge mainline workflows and Pages deployment. After that, prioritise Android TalkBack labels and focus order.
