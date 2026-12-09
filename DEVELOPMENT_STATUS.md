@@ -549,3 +549,13 @@ Complete physical Android WebView validation on a modest/older phone and a curre
 - Post-merge workflows for `573100d870a888310699d9b41761b1bee6877361` were queued at the time of this update; their results are not yet verified. No physical-device or live TinyFish verification is claimed in this cycle.
 - Remaining release gates: post-merge CI and Pages deployment verification; hands-on Android phone/tablet tests; TalkBack and external-keyboard checks; low-memory/frame-time profiling; long-session/save-restore and device-transfer checks; final identity/permissions/store review; user-controlled production signing. No signing or publishing performed.
 - Next milestone: confirm all post-merge workflows and the deployed browser build, then prioritise Android TalkBack labels/focus order and physical-device accessibility validation.
+
+
+## Stage 38 — faster first play and persistent connect trail (2026-12-09, implementation in review)
+
+- Current main baseline inspected before edits: `c87451f43c5ccea032e8549e24aaf0e6950b50d0`. Gameplay checks, Android debug APK, Android release candidate, browser visual QA/build and Pages preview workflows all completed successfully on that exact commit; scheduled Android APK run 48216054079 also succeeded and produced a verified debug APK artifact.
+- User reported long initial loading and intermittent invisible drag trail. Source inspection found Babylon.js and its loader parser-blocking before game startup; the service-worker install shell also pre-cached optional 3D libraries and three large GLB scenes; the SVG trail had `z-index:1` while crop tiles had `z-index:2/3`, placing the path underneath the tiles.
+- Fix on `fix/faster-start-visible-connect-trail`: defer optional 3D scripts until the level map needs them, let the core game initialise first, remove optional 3D models/libraries from install-time shell precache (they remain runtime-cacheable after successful requests), and raise the connection SVG above crop tiles with a stronger stroke and endpoint.
+- Browser HTML/CSS/service-worker changes are mirrored into Android WebView assets. Added regression tests for lazy 3D loading, cache scope, trail stacking and browser/Android parity. No gameplay rules, save formats, ads, permissions, Android identity, signing keys or credentials changed.
+- Validation is pending on the feature branch. Do not claim the issue is fixed in a live deployment until CI, Android builds, browser QA and deployment checks pass; no physical-device verification is claimed.
+- Next: run the full workflow matrix, fix any regressions, merge only after successful checks, then verify post-merge web deployment and Android APK artifacts.
