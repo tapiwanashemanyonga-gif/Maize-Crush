@@ -1,0 +1,53 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.join(__dirname, "..");
+const read = file => fs.readFileSync(path.join(root, file), "utf8");
+
+test("core game starts without parser-blocking 3D engine downloads", () => {
+  const html = read("index.html");
+  assert.match(html, /<script src="\.\/game\.js" defer><\/script>/);
+  assert.match(html, /window\.loadHarvestWorld3D=function\(\)/);
+  assert.doesNotMatch(html, /<script src="\.\/vendor\/babylon(?:js\.loaders\.min)?\.js"/);
+  assert.doesNotMatch(html, /<script src="\.\/harvest-world-3d\.js"/);
+});
+
+test("level-map 3D scene loads on demand while the game remains available", () => {
+  const game = read("game.js");
+  const mapStart = game.indexOf("function showLevelMap");
+  const mapEnd = game.indexOf('boardEl.addEventListener("pointerdown"', mapStart);
+  const mapCode = game.slice(mapStart, mapEnd);
+  assert.ok(mapStart >= 0 && mapEnd > mapStart);
+  assert.match(mapCode, /window\.loadHarvestWorld3D\(\)\.then/);
+  assert.match(mapCode, /3D journey unavailable · your harvest is ready/);
+});
+
+test("connection trail overlays tiles so the path cannot be hidden beneath crops", () => {
+  const css = read("styles.css");
+  const trail = css.match(/\.connection-trail\{[^}]*\}/);
+  assert.ok(trail, "connection trail CSS exists");
+  assert.match(trail[0], /z-index:4/);
+  assert.match(css, /\.connection-line\{[^}]*stroke-width:6/);
+  assert.match(css, /\.crop-tile\{z-index:2\}/);
+});
+
+test("browser and Android WebView receive identical performance and trail fixes", () => {
+  for (const [web, android] of [
+    ["index.html", "android/app/src/main/assets/index.html"],
+    ["styles.css", "android/app/src/main/assets/styles.css"],
+    ["sw.js", "android/app/src/main/assets/sw.js"]
+  ]) assert.equal(read(web), read(android), web + " must match " + android);
+  assert.equal(read("game.js"), read("android/app/src/main/assets/game.js"));
+});
+
+test("optional 3D assets are runtime cached, not required for service-worker installation", () => {
+  const sw = read("sw.js");
+  const appShell = sw.slice(sw.indexOf("const APP_SHELL"), sw.indexOf("self.addEventListener"));
+  for (const optional of ["vendor/babylon.js", "vendor/babylonjs.loaders.min.js", "harvest-world-3d.js", "harvest-world-terrain.glb", "harvest-world-farmstead.glb", "harvest-world-settlement.glb"]) {
+    assert.ok(!appShell.includes(optional), optional + " must not block shell installation");
+  }
+  assert.match(sw, /maize-crush-shell-v31/);
+  assert.match(sw, /cache\.put\(request, response\.clone\(\)\)/);
+});
