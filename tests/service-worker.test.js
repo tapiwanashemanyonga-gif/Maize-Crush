@@ -16,9 +16,9 @@ test("the browser registers one authoritative offline service worker", () => {
 
 test("offline worker uses a new cache version and retires the legacy cache", () => {
   const worker = read("sw.js");
-  assert.match(worker, /CACHE_NAME = "maize-crush-shell-v30"/);
+  assert.match(worker, /CACHE_NAME = "maize-crush-shell-v31"/);
   assert.match(worker, /key.startsWith\("maize-crush-shell-"\) && key !== CACHE_NAME/);
-  assert.ok(worker.includes('"./assets/harvest-world-settlement.glb"'), "new settlement GLB must be cached for offline play");
+  assert.ok(!worker.includes('"./assets/harvest-world-settlement.glb"'), "large optional 3D models must not block offline shell installation");
   assert.match(worker, /key === "maize-crush-shell-v16"/);
   assert.match(worker, /key === "maize-crush-v2"/);
   assert.match(worker, /const cached = await caches\.match\(request\)/);
@@ -41,7 +41,7 @@ test("original Zimbabwe harvest crop artwork contains all six accessible sprite 
   }
   assert.ok(read("sw.js").includes('"./crop-art.svg"'));
   assert.ok(read("sw.js").includes('"./assets/harvest-world.svg"'));
-  assert.ok(read("sw.js").includes('"./vendor/babylon.js"'));
+  assert.ok(read("index.html").includes('"./vendor/babylon.js"'), "Babylon must be loaded on demand from the level-map loader");
   assert.match(read("assets/harvest-world.svg"), /Zimbabwean countryside/);
 });
 
