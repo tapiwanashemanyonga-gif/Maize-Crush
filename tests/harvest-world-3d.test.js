@@ -127,8 +127,8 @@ test("3D Harvest World is a Babylon scene shared with Android", () => {
   assert.ok(workflow.includes("scripts/build_harvest_world_terrain.py"), workflowName + " must generate the 3D terrain");
  }
  assert.ok(fs.readFileSync(path.join(root, ".github/workflows/android-signed-release.yml"), "utf8").includes("babylonjs-loaders@9.36.0"));
- assert.ok(fs.readFileSync(path.join(root, "sw.js"), "utf8").includes("harvest-world-terrain.glb"));
- assert.ok(fs.readFileSync(path.join(root, "sw.js"), "utf8").includes("harvest-world-settlement.glb"));
+ assert.ok(web.includes("harvest-world-terrain.glb"), "terrain remains available to the lazy-loaded 3D runtime");
+ assert.ok(web.includes("harvest-world-settlement.glb"), "settlement remains available to the lazy-loaded 3D runtime");
  assert.equal(fs.readFileSync(path.join(root, "android/app/src/main/assets/sw.js"), "utf8"), fs.readFileSync(path.join(root, "sw.js"), "utf8"));
  assert.match(fs.readFileSync(path.join(root, "scripts/prepare-babylon-runtime.js"), "utf8"), /babylonjs-loaders/);
 });
