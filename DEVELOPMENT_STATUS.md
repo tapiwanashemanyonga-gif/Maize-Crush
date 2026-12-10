@@ -563,3 +563,13 @@ Complete physical Android WebView validation on a modest/older phone and a curre
 - Regression follow-up: PR #150 check run 48294400815 exposed three outdated test expectations in `tests/harvest-world-3d.test.js` and `tests/service-worker.test.js`; those are being updated to the intentional lazy-loading/cache behavior. Feature branch remains unmerged and the live site is unchanged until all checks pass.
 
 - Follow-up test audit: the 3D scene regression also contained two legacy assertions requiring terrain/settlement GLBs in the install cache. Updated them to check that the 3D runtime still references the GLBs, while the service-worker install list stays lightweight.
+
+## Stage 39 — accessible keyboard focus order (2026-12-10, implementation in review)
+
+- Latest main commit before this increment: `9e43fc3ac6b0a4214ae86cfad7825b7f7fdcff86`. The scheduled Android APK workflow run [48492046818](https://github.com/tapiwanashemanyonga-gif/Maize-Crush/actions/runs/48492046818) completed successfully on that exact SHA on 2026-12-10 and produced a non-expired 7,082,672-byte debug APK artifact.
+- This increment addresses keyboard and assistive-technology navigation on the 8×8/variable-size crop board. Previously every crop button participated in normal sequential Tab navigation, creating dozens of stops before a keyboard user could leave the board.
+- The renderer now applies a roving Tab stop: the first playable crop is the board's only sequential Tab entry; arrow keys continue moving focus between playable cells, and Enter/Space continue to select/connect crops. Every crop retains its crop/row/column accessible name. Browser and Android WebView game engines remain identical.
+- Added a regression test for the single-Tab-stop contract, arrow-key focus movement, crop labels and browser/Android parity. No gameplay rules, save format, ads, permissions, identity or signing material changed.
+- Validation is pending the PR workflow matrix; no local test run or physical TalkBack/device test is claimed in this environment.
+- Remaining release gates: PR and post-merge CI; hands-on TalkBack and external-keyboard testing on Android phone/tablet; modest-device frame-time and memory profiling; long-session/save/backup recovery; final identity/permissions/store review; user-controlled production signing.
+- Next: review exact PR checks and fix any failures before merge; then verify post-merge workflows and continue with physical-device accessibility/performance QA.
