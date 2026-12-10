@@ -205,7 +205,7 @@ if(isDeliveryTarget){if(!crate){crate=document.createElement("span");crate.class
 tile.setAttribute("aria-label",crop.name+", row "+(r+1)+", column "+(c+1)+(isDeliveryTarget?", delivery stop "+(deliveryIndex+1)+(isNextDelivery?", next in route":", locked until earlier stop is delivered"):""));tile.setAttribute("aria-pressed","false");
 if(!previousTiles.has(key)){const next=Array.from(boardEl.querySelectorAll(".crop-tile")).find(el=>Number(el.dataset.order)>order);boardEl.insertBefore(tile,next||null)}nextTiles.set(key,tile)
 }
-previousTiles.forEach((tile,key)=>{if(!nextTiles.has(key))tile.remove()});tileElements.clear();nextTiles.forEach((tile,key)=>tileElements.set(key,tile));renderPath()
+previousTiles.forEach((tile,key)=>{if(!nextTiles.has(key))tile.remove()});let firstPlayableTile=true;nextTiles.forEach(tile=>{tile.tabIndex=firstPlayableTile?0:-1;firstPlayableTile=false});tileElements.clear();nextTiles.forEach((tile,key)=>tileElements.set(key,tile));renderPath()
 }
 function renderPath(){
 const nextPathKeys=new Set(path.map(cellKey)),nextHintKeys=new Set(hintPath.map(cellKey));
