@@ -573,3 +573,14 @@ Complete physical Android WebView validation on a modest/older phone and a curre
 - Validation is pending the PR workflow matrix; no local test run or physical TalkBack/device test is claimed in this environment.
 - Remaining release gates: PR and post-merge CI; hands-on TalkBack and external-keyboard testing on Android phone/tablet; modest-device frame-time and memory profiling; long-session/save/backup recovery; final identity/permissions/store review; user-controlled production signing.
 - Next: review exact PR checks and fix any failures before merge; then verify post-merge workflows and continue with physical-device accessibility/performance QA.
+
+
+## Stage 40 — continuous field and icon-first controls (2026-12-11, implementation in review)
+
+- Baseline: `main` commit `c9eaf0c07c954f0069231e4f8a6eeff00e6c4c39`; all five post-merge push workflows completed successfully on that exact SHA: gameplay checks, Android debug APK, unsigned release candidate, browser visual QA/build, and Pages preview publication (run IDs 48791823431, 48791823005, 48791823674, 48791823024, 48791823474).
+- User screenshot showed Level 14 (`Mbare Market`) rendering a split mask with large empty vertical gaps. The Level 14 split pattern is now a continuous full 8×8 field; the separate stepped and terraced level silhouettes remain available.
+- Removed the `More` toggle and its full-screen overlay. Core controls and boosters now remain visible on the main play interface as compact icon-only buttons with accessible labels and titles. The main shortcut dock keeps fit-screen, refresh, undo, settings, daily challenge and achievements; less-frequent share/tutorial/statistics/journal/backup actions are grouped inside Settings. Sound, level map, restart, hint and boosters use recognizable icon controls.
+- Browser and Android WebView HTML/CSS/game engine assets are updated identically. Connect-path rules and save format are unchanged. No ads, permissions, signing credentials or paid dependencies added.
+- Added/updated regression tests for Level 14 full-board occupancy, removed More overlay, visible icon dock, icon-first boosters, and browser/Android parity.
+- Validation is pending PR CI and post-merge workflows. No local or physical-device test is claimed in this entry.
+- Next: run the complete gameplay/security suite, Android debug and unsigned release builds, and browser visual QA; correct any failures before merging.
