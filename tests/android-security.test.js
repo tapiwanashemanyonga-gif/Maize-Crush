@@ -81,3 +81,13 @@ test("Android system backup and device transfers are disclosed separately from g
   assert.match(policy, /does not receive those backups/);
   assert.match(policy, /do not want cloud-based app backup/);
 });
+
+test("crop board uses a single Tab stop and retains arrow-key navigation for accessible keyboard play", () => {
+  const browserGame = read("game.js");
+  const androidGame = read("android/app/src/main/assets/game.js");
+  assert.equal(androidGame, browserGame, "browser and Android keyboard accessibility must stay identical");
+  assert.match(browserGame, /let firstPlayableTile=true;nextTiles\.forEach\(tile=>\{tile\.tabIndex=firstPlayableTile\?0:-1;firstPlayableTile=false\}\)/);
+  assert.match(browserGame, /const directions=\{ArrowUp:\[-1,0\],ArrowDown:\[1,0\],ArrowLeft:\[0,-1\],ArrowRight:\[0,1\]\}/);
+  assert.match(browserGame, /if\(next\)next\.focus\(\)/);
+  assert.match(browserGame, /tile\.setAttribute\("aria-label",crop\.name\+/, "each crop keeps its descriptive accessible name");
+});
