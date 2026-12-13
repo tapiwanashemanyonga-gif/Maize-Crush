@@ -473,10 +473,8 @@ async function installLayoutProbe(page) {
 }
 
 async function useFreshField(page) {
-  const open = await page.locator("body").evaluate(body => body.classList.contains("tools-open"));
-  if (!open) await page.locator("#tools-toggle-button").click();
+  // Stage 40 removed the More overlay: Shuffle is now always visible.
   await page.locator("#shuffle-button").click();
-  if (await page.locator("body").evaluate(body => body.classList.contains("tools-open"))) await page.locator("#tools-toggle-button").click();
 }
 
 async function dismissResultDialogs(page) {
@@ -848,7 +846,7 @@ async function runViewport(browser, profile, viewport) {
   await dismissResultDialogs(page);
 
   // Check that the settings controls remain operable.
-  await page.locator("#tools-toggle-button").click();
+  // Settings now lives directly in the always-visible icon dock.
   await page.locator("#settings-button").click();
   await page.locator("#settings-dialog").waitFor({ state: "visible" });
   // A result dialog may have surfaced above Settings while the previous
@@ -856,7 +854,6 @@ async function runViewport(browser, profile, viewport) {
   await dismissResultDialogs(page);
   await page.locator("#settings-close").click();
   await page.locator("#settings-dialog").waitFor({ state: "hidden" });
-  await page.locator("#tools-toggle-button").click();
 
   await page.screenshot({
     path: path.join(OUTPUT, profile + "-after-interactions.png"),

@@ -584,3 +584,13 @@ Complete physical Android WebView validation on a modest/older phone and a curre
 - Added/updated regression tests for Level 14 full-board occupancy, removed More overlay, visible icon dock, icon-first boosters, and browser/Android parity.
 - Validation is pending PR CI and post-merge workflows. No local or physical-device test is claimed in this entry.
 - Next: run the complete gameplay/security suite, Android debug and unsigned release builds, and browser visual QA; correct any failures before merging.
+
+
+## Stage 40 validation follow-up — browser QA selector repair (2026-12-13)
+
+- Existing PR [#152](https://github.com/tapiwanashemanyonga-gif/Maize-Crush/pull/152) implements the requested continuous Level 14 field and replaces the More overlay with always-visible icon-first controls.
+- Rechecked baseline main commit `c9eaf0c07c954f0069231e4f8a6eeff00e6c4c39`: scheduled Android APK run [49050681898](https://github.com/tapiwanashemanyonga-gif/Maize-Crush/actions/runs/49050681898) succeeded and produced a verified 7,082,589-byte APK artifact, expiring 2026-12-27.
+- PR head `0da4c8d71fa068170a260f82d9c118601aed8174`: gameplay checks and Android debug build passed, but browser visual QA failed because its helper still clicked the removed `#tools-toggle-button` before using Shuffle and Settings. This was a stale test selector.
+- Updated the browser QA helper to use the always-visible Shuffle and Settings controls directly. No gameplay, save format, assets, ads, permissions, Android identity or signing material changed.
+- Validation for this follow-up is pending fresh PR CI. No local execution or physical-device testing is claimed.
+- Next: inspect all new PR checks; fix any real browser/mobile failures before merging PR #152. Physical-device QA and user-controlled production signing remain outstanding release gates.
