@@ -594,3 +594,11 @@ Complete physical Android WebView validation on a modest/older phone and a curre
 - Updated the browser QA helper to use the always-visible Shuffle and Settings controls directly. No gameplay, save format, assets, ads, permissions, Android identity or signing material changed.
 - Validation for this follow-up is pending fresh PR CI. No local execution or physical-device testing is claimed.
 - Next: inspect all new PR checks; fix any real browser/mobile failures before merging PR #152. Physical-device QA and user-controlled production signing remain outstanding release gates.
+
+
+## Stage 40 validation follow-up — landscape board heading clearance (2026-12-13)
+
+- Fresh PR run [49101381509](https://github.com/tapiwanashemany-gif/Maize-Crush/actions/runs/49101381509) exposed a real wide-landscape overlap at 1280×720: the square crop board extended upward into the field heading by about 12 CSS pixels. Gameplay checks and Android debug/release-candidate builds passed on the same commit `51989b88442be413e77bd51a77a371eebe665b96`.
+- Reduced only the landscape tablet board maximum from 72dvh to 68dvh while retaining the square aspect ratio, full 8×8 crop grid, 44px action targets, and existing height cap. This adds heading clearance without changing portrait/mobile sizing or gameplay.
+- Fresh browser QA and full CI for this CSS correction are pending. No physical-device testing is claimed.
+- Next: inspect the rerun across phone/tablet portrait and landscape; fix any remaining actual fit failures before merging PR #152.
