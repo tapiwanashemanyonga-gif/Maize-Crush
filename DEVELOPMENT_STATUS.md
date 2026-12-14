@@ -602,3 +602,12 @@ Complete physical Android WebView validation on a modest/older phone and a curre
 - Reduced only the landscape tablet board maximum from 72dvh to 68dvh while retaining the square aspect ratio, full 8×8 crop grid, 44px action targets, and existing height cap. This adds heading clearance without changing portrait/mobile sizing or gameplay.
 - Fresh browser QA and full CI for this CSS correction are pending. No physical-device testing is claimed.
 - Next: inspect the rerun across phone/tablet portrait and landscape; fix any remaining actual fit failures before merging PR #152.
+
+
+## Stage 40 CI correction — Android CSS asset parity (2026-12-14)
+
+- Inspected failed PR workflows [49116747255](https://github.com/tapiwanashemany-gif/Maize-Crush/actions/runs/49116747255), [49116747268](https://github.com/tapiwanashemany-gif/Maize-Crush/actions/runs/49116747268), [49116747236](https://github.com/tapiwanashemany-gif/Maize-Crush/actions/runs/49116747236), and [49116747274](https://github.com/tapiwanashemany-gif/Maize-Crush/actions/runs/49116747274), all on `e0b87d63daccfb89058d38715bbb774552cbcdfc`.
+- Browser visual QA passed, but 14 gameplay regression assertions failed because the browser `styles.css` had newer responsive and layout rules than `android/app/src/main/assets/styles.css`. The assets were the same byte length but not byte-identical. This broke the repository's explicit browser/Android parity contract and caused Android build jobs to stop at the gameplay test step.
+- Corrected by copying the exact browser stylesheet into the Android WebView asset path. No game logic, save data, assets, ads, permissions, package identity or signing credentials changed.
+- New PR CI is pending; no local test result or physical-device result is claimed.
+- Next: verify all gameplay, browser visual QA, Android debug and unsigned release candidate jobs on this commit; only then consider merging PR #152. Physical-device QA remains outstanding.
