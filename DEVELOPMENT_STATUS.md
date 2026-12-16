@@ -573,3 +573,41 @@ Complete physical Android WebView validation on a modest/older phone and a curre
 - Validation is pending the PR workflow matrix; no local test run or physical TalkBack/device test is claimed in this environment.
 - Remaining release gates: PR and post-merge CI; hands-on TalkBack and external-keyboard testing on Android phone/tablet; modest-device frame-time and memory profiling; long-session/save/backup recovery; final identity/permissions/store review; user-controlled production signing.
 - Next: review exact PR checks and fix any failures before merge; then verify post-merge workflows and continue with physical-device accessibility/performance QA.
+
+
+## Stage 40 — continuous field and icon-first controls (2026-12-11, implementation in review)
+
+- Baseline: `main` commit `c9eaf0c07c954f0069231e4f8a6eeff00e6c4c39`; all five post-merge push workflows completed successfully on that exact SHA: gameplay checks, Android debug APK, unsigned release candidate, browser visual QA/build, and Pages preview publication (run IDs 48791823431, 48791823005, 48791823674, 48791823024, 48791823474).
+- User screenshot showed Level 14 (`Mbare Market`) rendering a split mask with large empty vertical gaps. The Level 14 split pattern is now a continuous full 8×8 field; the separate stepped and terraced level silhouettes remain available.
+- Removed the `More` toggle and its full-screen overlay. Core controls and boosters now remain visible on the main play interface as compact icon-only buttons with accessible labels and titles. The main shortcut dock keeps fit-screen, refresh, undo, settings, daily challenge and achievements; less-frequent share/tutorial/statistics/journal/backup actions are grouped inside Settings. Sound, level map, restart, hint and boosters use recognizable icon controls.
+- Browser and Android WebView HTML/CSS/game engine assets are updated identically. Connect-path rules and save format are unchanged. No ads, permissions, signing credentials or paid dependencies added.
+- Added/updated regression tests for Level 14 full-board occupancy, removed More overlay, visible icon dock, icon-first boosters, and browser/Android parity.
+- Validation is pending PR CI and post-merge workflows. No local or physical-device test is claimed in this entry.
+- Next: run the complete gameplay/security suite, Android debug and unsigned release builds, and browser visual QA; correct any failures before merging.
+
+
+## Stage 40 validation follow-up — browser QA selector repair (2026-12-13)
+
+- Existing PR [#152](https://github.com/tapiwanashemanyonga-gif/Maize-Crush/pull/152) implements the requested continuous Level 14 field and replaces the More overlay with always-visible icon-first controls.
+- Rechecked baseline main commit `c9eaf0c07c954f0069231e4f8a6eeff00e6c4c39`: scheduled Android APK run [49050681898](https://github.com/tapiwanashemanyonga-gif/Maize-Crush/actions/runs/49050681898) succeeded and produced a verified 7,082,589-byte APK artifact, expiring 2026-12-27.
+- PR head `0da4c8d71fa068170a260f82d9c118601aed8174`: gameplay checks and Android debug build passed, but browser visual QA failed because its helper still clicked the removed `#tools-toggle-button` before using Shuffle and Settings. This was a stale test selector.
+- Updated the browser QA helper to use the always-visible Shuffle and Settings controls directly. No gameplay, save format, assets, ads, permissions, Android identity or signing material changed.
+- Validation for this follow-up is pending fresh PR CI. No local execution or physical-device testing is claimed.
+- Next: inspect all new PR checks; fix any real browser/mobile failures before merging PR #152. Physical-device QA and user-controlled production signing remain outstanding release gates.
+
+
+## Stage 40 validation follow-up — landscape board heading clearance (2026-12-13)
+
+- Fresh PR run [49101381509](https://github.com/tapiwanashemany-gif/Maize-Crush/actions/runs/49101381509) exposed a real wide-landscape overlap at 1280×720: the square crop board extended upward into the field heading by about 12 CSS pixels. Gameplay checks and Android debug/release-candidate builds passed on the same commit `51989b88442be413e77bd51a77a371eebe665b96`.
+- Reduced only the landscape tablet board maximum from 72dvh to 68dvh while retaining the square aspect ratio, full 8×8 crop grid, 44px action targets, and existing height cap. This adds heading clearance without changing portrait/mobile sizing or gameplay.
+- Fresh browser QA and full CI for this CSS correction are pending. No physical-device testing is claimed.
+- Next: inspect the rerun across phone/tablet portrait and landscape; fix any remaining actual fit failures before merging PR #152.
+
+
+## Stage 40 CI correction — Android CSS asset parity (2026-12-14)
+
+- Inspected failed PR workflows [49116747255](https://github.com/tapiwanashemany-gif/Maize-Crush/actions/runs/49116747255), [49116747268](https://github.com/tapiwanashemany-gif/Maize-Crush/actions/runs/49116747268), [49116747236](https://github.com/tapiwanashemany-gif/Maize-Crush/actions/runs/49116747236), and [49116747274](https://github.com/tapiwanashemany-gif/Maize-Crush/actions/runs/49116747274), all on `e0b87d63daccfb89058d38715bbb774552cbcdfc`.
+- Browser visual QA passed, but 14 gameplay regression assertions failed because the browser `styles.css` had newer responsive and layout rules than `android/app/src/main/assets/styles.css`. The assets were the same byte length but not byte-identical. This broke the repository's explicit browser/Android parity contract and caused Android build jobs to stop at the gameplay test step.
+- Corrected by copying the exact browser stylesheet into the Android WebView asset path. No game logic, save data, assets, ads, permissions, package identity or signing credentials changed.
+- New PR CI is pending; no local test result or physical-device result is claimed.
+- Next: verify all gameplay, browser visual QA, Android debug and unsigned release candidate jobs on this commit; only then consider merging PR #152. Physical-device QA remains outstanding.
