@@ -623,3 +623,14 @@ Complete physical Android WebView validation on a modest/older phone and a curre
 - No game source, save format, permissions, app identity, ads, paid dependencies or signing credentials changed in this verification increment. This entry records CI evidence only; it does not claim a real-device run.
 - Remaining release gates: install and exercise the exact candidate on physical Android devices (including the user's tablet), TalkBack and external keyboard, rotation/background/resume/offline/save-transfer behavior, low-memory and frame-time profiling, final privacy/store/identity review, and user-controlled production signing. Do not distribute the unsigned artifact.
 - Next: prioritise hands-on Android WebView accessibility and modest-device performance QA; only address source defects that can be reproduced and covered by tests.
+
+
+## Long-session browser QA follow-up — 2026-12-21
+
+- Repository access and the `main` branch were verified. Current main commit: `cd13ac60c0ac062c9d4fddc707cea04e897c60ca`.
+- The five push workflows on this exact commit were checked: gameplay checks, Android APK, Android release candidate and web preview deployment passed; Android Build and Browser Visual QA failed on its `browser-visual-qa` job. Its `build-debug` job passed; the optional emulator diagnostic was skipped.
+- Browser QA run [50492832061](https://github.com/tapiwanashemanyonga-gif/Maize-Crush/actions/runs/50492832061) is at attempt 2 and still fails. The decoded job log locates the timeout in `tests/browser-visual-qa.js`: `dragPath()` line 398, called by `runLongSessionSoak()` line 567. The 5-second wait for the expected selected-tile count expires during the 20-harvest soak. This is a repeated failure, not a green rerun.
+- The run uploaded a non-expired `maize-crush-browser-visual-qa` artifact (2,637,233 bytes) containing screenshots and failure evidence. The log does not identify the failed harvest index or provide the in-page state at the selection timeout, because the selection wait is outside the later settlement diagnostic handler.
+- No gameplay or test code was changed in this follow-up. A safe correction needs a diagnostic capture around the selection wait (viewport, target tile geometry, current selected path, active dialogs, board busy/animation state and browser errors) before changing gesture timing or game behavior. Do not merely increase the timeout: determine whether the drag was rejected, interrupted, or delayed by rendering first.
+- Branch for this status entry: `qa/record-dec21-long-session-browser-failure`. This is a documentation-only record; CI for the new commit is not yet available. Next: add targeted diagnostics to the long-session selection wait, reproduce on compact mobile and tablet, then fix the demonstrated cause and verify the full workflow set.
+- Release remains blocked on reliable long-session QA and physical-device validation; no production signing was performed.
