@@ -496,7 +496,17 @@ async function installLayoutProbe(page) {
 }
 
 async function useFreshField(page) {
-  // Stage 40 removed the More overlay: Shuffle is now always visible.
+  // Stage 40 removed the More overlay: Shuffle is always visible, but a
+  // completed round intentionally disables it. Settle cascades and dismiss
+  // terminal dialogs first; if the round is still completed, restart it
+  // before requesting a fresh field. This keeps the QA helper from clicking
+  // a correctly disabled control after a successful objective.
+  await waitForBoardAnimations(page);
+  await dismissResultDialogs(page);
+  if (await page.locator("#shuffle-button").isDisabled()) {
+    await page.locator("#restart-button").click();
+    await waitForBoardAnimations(page);
+  }
   await page.locator("#shuffle-button").click();
 }
 
