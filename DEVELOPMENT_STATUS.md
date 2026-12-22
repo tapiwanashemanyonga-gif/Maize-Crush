@@ -632,3 +632,12 @@ Complete physical Android WebView validation on a modest/older phone and a curre
 - Branch: `qa/diagnose-long-session-drag-selection`. Validation is pending fresh PR CI; no local Playwright or physical-device run is claimed.
 - Remaining: inspect the new diagnostic output and then fix the underlying gesture/test issue with a reproducible regression. Physical Android accessibility/performance validation, save/restore/device lifecycle checks, and final store/privacy review remain release gates.
 - Next: run the full CI matrix on this QA instrumentation, then use the captured state to isolate pointer capture, hit testing, or selection-path divergence.
+
+## 22 December 2026 — Smoothness and browser QA follow-up
+
+- Investigated the latest failed browser visual QA job for PR #154. The failure was not a crop-drag timeout: Playwright timed out clicking `#shuffle-button` in `verifyKeyboardConnect()` because a completed round correctly disables Shuffle.
+- Updated `tests/browser-visual-qa.js` so `useFreshField()` settles board animations, dismisses terminal result dialogs, and restarts a completed round before using Shuffle. The original gameplay assertions and connect-path rules remain unchanged.
+- Commit: `362bffa928319808796b1c0a5b32e91ab2dcb873` on `qa/diagnose-long-session-drag-selection`.
+- Validation: CI for this exact commit is pending; no local Playwright run or physical-device benchmark is claimed.
+- No gameplay/runtime files, ads, permissions, save formats, or signing material changed.
+- Next: require browser visual QA, gameplay checks, Android APK and release-candidate workflows to pass on this commit. Once the QA blocker is clear, profile actual input/render frame work and make one measured runtime smoothness improvement.
