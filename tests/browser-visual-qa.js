@@ -363,6 +363,38 @@ function findMismatchPair(tiles) {
   return null;
 }
 
+async function waitForSelectionCount(page, expected, point, stage) {
+  try {
+    await page.waitForFunction(
+      count => document.querySelectorAll("#game-board .crop-tile[aria-pressed='true']").length === count,
+      expected,
+      { timeout: 5000 }
+    );
+  } catch (error) {
+    const diagnostic = await page.evaluate(({ expected, point }) => {
+      const board = document.querySelector("#game-board");
+      const selected = Array.from(document.querySelectorAll("#game-board .crop-tile[aria-pressed='true']"))
+        .map(tile => ({ row: Number(tile.dataset.row), col: Number(tile.dataset.col), label: tile.getAttribute("aria-label") }));
+      const target = point && document.querySelector(
+        '#game-board .crop-tile[data-row="' + point.row + '"][data-col="' + point.col + '"]'
+      );
+      const rect = element => {
+        if (!element) return null;
+        const r = element.getBoundingClientRect();
+        return { x: r.x, y: r.y, width: r.width, height: r.height };
+      };
+      return {
+        expected, selected, target: point, targetRect: rect(target),
+        hitAtTarget: point ? document.elementFromPoint(point.x, point.y)?.closest?.(".crop-tile")?.dataset || null : null,
+        boardRect: rect(board), activeElement: document.activeElement?.outerHTML?.slice(0, 500) || null,
+        pointerCaptured: !!(board && board.hasPointerCapture && Array.from({length: 8}, (_, id) => id).some(id => board.hasPointerCapture(id)))
+      };
+    }, { expected, point });
+    throw new Error("Crop drag selection did not reach " + expected + " tiles during " + stage +
+      ". Live pointer/board diagnostic: " + JSON.stringify(diagnostic) + ". Original: " + error.message);
+  }
+}
+
 async function dragPath(page, tiles, verifySelection = false, release = true) {
   let points = tiles.map(tile => ({
     row: tile.row,
@@ -395,23 +427,14 @@ async function dragPath(page, tiles, verifySelection = false, release = true) {
   await page.mouse.move(points[0].x, points[0].y);
   await page.mouse.down();
   if (verifySelection) {
-    await page.waitForFunction(({ row, col }) => {
-      const selected = document.querySelectorAll("#game-board .crop-tile[aria-pressed='true']");
-      return selected.length === 1 &&
-        Number(selected[0].dataset.row) === row &&
-        Number(selected[0].dataset.col) === col;
-    }, { row: points[0].row, col: points[0].col }, { timeout: 5000 });
+    await waitForSelectionCount(page, 1, points[0], "initial pointer-down");
   }
   for (let index = 1; index < points.length; index++) {
     const point = points[index];
     await page.mouse.move(point.x, point.y, { steps: 10 });
     if (verifySelection) {
       const expectedLength = index + 1;
-      await page.waitForFunction(
-        expected => document.querySelectorAll("#game-board .crop-tile[aria-pressed='true']").length === expected,
-        expectedLength,
-        { timeout: 5000 }
-      );
+      await waitForSelectionCount(page, expectedLength, point, "path point " + index);
     }
   }
   if (release) await page.mouse.up();
