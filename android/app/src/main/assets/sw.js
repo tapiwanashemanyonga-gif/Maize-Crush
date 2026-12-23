@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "maize-crush-shell-v32";
+const CACHE_NAME = "maize-crush-shell-v33";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -8,12 +8,6 @@ const APP_SHELL = [
   "./game.js",
   "./crop-art.svg",
   "./assets/harvest-world.svg",
-  "./harvest-world-3d.js",
-  "./vendor/babylon.js",
-  "./vendor/babylonjs.loaders.min.js",
-  "./assets/harvest-world-terrain.glb",
-  "./assets/harvest-world-farmstead.glb",
-  "./assets/harvest-world-settlement.glb",
   "./manifest.webmanifest",
   "./icon.svg",
   "./privacy-policy.html"
