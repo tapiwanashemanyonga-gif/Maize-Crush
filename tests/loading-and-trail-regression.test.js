@@ -48,6 +48,6 @@ test("optional 3D assets are runtime cached, not required for service-worker ins
   for (const optional of ["vendor/babylon.js", "vendor/babylonjs.loaders.min.js", "harvest-world-3d.js", "harvest-world-terrain.glb", "harvest-world-farmstead.glb", "harvest-world-settlement.glb"]) {
     assert.ok(!appShell.includes(optional), optional + " must not block shell installation");
   }
-  assert.match(sw, /maize-crush-shell-v31/);
+  assert.match(sw, /maize-crush-shell-v33/);
   assert.match(sw, /cache\.put\(request, response\.clone\(\)\)/);
 });
