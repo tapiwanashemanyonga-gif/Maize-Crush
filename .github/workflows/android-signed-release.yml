@@ -101,14 +101,16 @@ jobs:
         run: |
           set -euo pipefail
           APK="android/app/build/outputs/apk/release/app-release.apk"
-          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
-          test -n "$AAPT"
-          BADGING="$("$AAPT" dump badging "$APK")"
-          printf '%s\n' "$BADGING"
-          grep -F "package: name='com.maizecrush.zimbabweharvest' versionCode='1' versionName='1.0.0'" <<< "$BADGING"
-          grep -F "sdkVersion:'24'" <<< "$BADGING"
-          grep -F "targetSdkVersion:'36'" <<< "$BADGING"
-          grep -F "application-label:'Maize Crush'" <<< "$BADGING"
+          APKANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name apkanalyzer | sort -V | tail -n 1)"
+          test -n "$APKANALYZER"
+          test "$("$APKANALYZER" manifest application-id "$APK")" = "com.maizecrush.zimbabweharvest"
+          test "$("$APKANALYZER" manifest version-code "$APK")" = "1"
+          test "$("$APKANALYZER" manifest version-name "$APK")" = "1.0.0"
+          test "$("$APKANALYZER" manifest min-sdk "$APK")" = "24"
+          test "$("$APKANALYZER" manifest target-sdk "$APK")" = "36"
+          LABEL="$("$APKANALYZER" resources value --config default --type string --name app_name "$APK")"
+          test "$LABEL" = "Maize Crush"
+          echo "APK package metadata verified: com.maizecrush.zimbabweharvest 1.0.0 (min SDK 24, target SDK 36, label $LABEL)"
 
       - name: Verify signed release outputs
         shell: bash
