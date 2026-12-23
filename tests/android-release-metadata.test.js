@@ -43,11 +43,12 @@ test("Android package identity and SDK metadata agree with the release checklist
   assert.ok(checklist.includes("Target SDK: API " + targetSdk + " (Android 16)"), "release checklist target SDK is stale");
 
   const packageMetadata = "package: name='" + applicationId + "' versionCode='" + versionCode + "' versionName='" + versionName + "'";
-  for (const [name, workflow] of [["release candidate", releaseCandidate], ["signed release", signedRelease]]) {
-    assert.ok(workflow.includes(packageMetadata), name + " workflow package metadata check is stale");
-    assert.ok(workflow.includes("sdkVersion:'" + minSdk + "'"), name + " workflow minimum SDK check is stale");
-    assert.ok(workflow.includes("targetSdkVersion:'" + targetSdk + "'"), name + " workflow target SDK check is stale");
-    assert.ok(workflow.includes("application-label:'" + appName + "'"), name + " workflow application label check is stale");
+  assert.ok(releaseCandidate.includes("dump badging") && releaseCandidate.includes(packageMetadata), "release candidate workflow package metadata check is stale");
+  assert.ok(releaseCandidate.includes("sdkVersion:'" + minSdk + "'") && releaseCandidate.includes("targetSdkVersion:'" + targetSdk + "'") && releaseCandidate.includes("application-label:'" + appName + "'"), "release candidate SDK or label checks are stale");
+  assert.ok(signedRelease.includes('manifest application-id') && signedRelease.includes('manifest version-code') && signedRelease.includes('manifest version-name'), "signed release must inspect APK manifest identity and version with APK Analyzer");
+  assert.ok(signedRelease.includes('manifest min-sdk') && signedRelease.includes('manifest target-sdk') && signedRelease.includes('resources value'), "signed release must inspect APK SDK levels and app label with APK Analyzer");
+  for (const expected of [applicationId, String(versionCode), versionName, String(minSdk), String(targetSdk), appName]) {
+    assert.ok(signedRelease.includes(expected), "signed release APK metadata check is missing " + expected);
   }
 
   assert.equal(appName, "Maize Crush", "the Android launcher label must retain the agreed app name");
