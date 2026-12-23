@@ -12,6 +12,7 @@ test("core game starts without parser-blocking 3D engine downloads", () => {
   assert.match(html, /window\.loadHarvestWorld3D=function\(\)/);
   assert.doesNotMatch(html, /<script src="\.\/vendor\/babylon(?:js\.loaders\.min)?\.js"/);
   assert.doesNotMatch(html, /<script src="\.\/harvest-world-3d\.js"/);
+  assert.doesNotMatch(html, /preloadHarvestWorld3D|requestIdleCallback\(warm/);
 });
 
 test("level-map 3D scene loads on demand while the game remains available", () => {
@@ -22,6 +23,9 @@ test("level-map 3D scene loads on demand while the game remains available", () =
   assert.ok(mapStart >= 0 && mapEnd > mapStart);
   assert.match(mapCode, /window\.loadHarvestWorld3D\(\)\.then/);
   assert.match(mapCode, /3D journey unavailable · your harvest is ready/);
+  assert.match(game, /pointerMoveFrame=window\.requestAnimationFrame/);
+  assert.match(game, /cancelAnimationFrame\(pointerMoveFrame\)/);
+  assert.match(game, /Math\.max\(delay,90\)\+10/);
 });
 
 test("connection trail overlays tiles so the path cannot be hidden beneath crops", () => {
