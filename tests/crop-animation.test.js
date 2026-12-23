@@ -13,7 +13,7 @@ test("harvest clear and refill animations stay in sync across browser and Androi
   assert.equal(androidCss, browserCss, "Android board styling must match browser styling");
   assert.ok(browserCss.includes(".crop-tile.clearing{opacity:0;transform:scale(.34) rotate(9deg)"));
   assert.ok(browserGame.includes('tile.classList.add("harvest-impact","clearing")'));
-  assert.ok(browserGame.includes("Math.max(delay,135)+15"));
+  assert.ok(browserGame.includes("Math.max(delay,90)+10"));
   assert.ok(browserCss.includes(".crop-tile.harvest-impact::before"));
   assert.ok(browserCss.includes("@keyframes harvest-ring"));
   assert.ok(browserCss.includes(".crop-tile.special-clearing.harvest-impact::after"));
