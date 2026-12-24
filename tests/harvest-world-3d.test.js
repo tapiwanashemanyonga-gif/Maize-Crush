@@ -67,6 +67,7 @@ test("3D Harvest World is a Babylon scene shared with Android", () => {
  assert.ok(terrainBuilder.includes("nx, nz = 65, 95") && terrainBuilder.includes("x = -64 + i * 2.0"), "terrain footprint must extend beneath the distant kopje horizon");
  assert.ok(terrainBuilder.includes("MAX_TERRAIN_MESHES = 12"), "natural foliage must remain within the terrain draw-call budget");
  const textureBuilder = fs.readFileSync(path.join(root, "scripts/harvest_world_textures.py"), "utf8");
+ assert.ok(textureBuilder.includes("profile_normals = {}") && textureBuilder.includes("profile_normals[profile]"), "surface normal maps must be shared by material profile instead of duplicated per material");
  assert.ok(textureBuilder.includes("TEXTURE_PROFILES"), "Harvest World must define reusable surface texture profiles");
  assert.ok(textureBuilder.includes("image.pack()"), "surface maps must be packed into GLB files for offline use");
  assert.ok(textureBuilder.includes("bpy.ops.uv.smart_project"), "authored meshes must receive UV coordinates");
