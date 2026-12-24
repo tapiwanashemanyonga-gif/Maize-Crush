@@ -632,3 +632,12 @@ Complete physical Android WebView validation on a modest/older phone and a curre
 - Created branch `fix/ci-regression-test-contracts` from the verified latest main commit. Updated only the two regression tests to assert the actual initialization and frame-coalesced sampling contract; no gameplay runtime code was changed.
 - Validation pending GitHub Actions on the branch. No local test execution, Android build, browser run, or physical-device test is claimed.
 - Next: require the Node suite, Android debug APK, and release-candidate validation to pass on this exact branch head before merging or resuming feature work.
+
+
+## Follow-up CI assertion correction — 2026-12-24
+
+- Inspected PR #155 Actions logs on head `32beeec6111f6271bd072895cd3bb35423eeb28d`. Four Android/test workflows failed at gameplay test 107; browser visual QA was still running.
+- The remaining failure was another stale exact-string assertion: pointer-up correctly cancels a pending animation-frame sample before applying the final endpoint, while the test expected the endpoint call immediately after the active-pointer guard.
+- Updated the regression test to assert the actual ordering: pending frame is cancelled, queued sample cleared, pointer-up coordinates applied, then path released. Runtime gameplay code unchanged.
+- Validation pending CI on the new PR head. No local execution, Android artifact, or device test claimed.
+- Next: inspect all checks for the updated PR head and fix only evidence-backed failures.
