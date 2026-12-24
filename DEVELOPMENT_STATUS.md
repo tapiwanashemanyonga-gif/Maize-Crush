@@ -623,3 +623,12 @@ Complete physical Android WebView validation on a modest/older phone and a curre
 - No game source, save format, permissions, app identity, ads, paid dependencies or signing credentials changed in this verification increment. This entry records CI evidence only; it does not claim a real-device run.
 - Remaining release gates: install and exercise the exact candidate on physical Android devices (including the user's tablet), TalkBack and external keyboard, rotation/background/resume/offline/save-transfer behavior, low-memory and frame-time profiling, final privacy/store/identity review, and user-controlled production signing. Do not distribute the unsigned artifact.
 - Next: prioritise hands-on Android WebView accessibility and modest-device performance QA; only address source defects that can be reproduced and covered by tests.
+
+
+## CI regression-test contract correction — 2026-12-24
+
+- Rechecked GitHub repository access, default branch `main`, latest commit `635705ff8220c3e7dca316ea1f9bc8f449ed16bb`, recent commits, open PRs, project tree, Node test script, and Actions runs before editing.
+- Inspected failed job logs for the exact latest-main commit. The 153-test Node suite reported 151 passing and two stale source-string assertions: the objective animation test expected a semicolon immediately after a variable initializer that is part of a comma-separated declaration; the WebView drag test expected direct pointermove sampling even though the implementation intentionally coalesces samples through requestAnimationFrame and still resolves the pointer-up endpoint.
+- Created branch `fix/ci-regression-test-contracts` from the verified latest main commit. Updated only the two regression tests to assert the actual initialization and frame-coalesced sampling contract; no gameplay runtime code was changed.
+- Validation pending GitHub Actions on the branch. No local test execution, Android build, browser run, or physical-device test is claimed.
+- Next: require the Node suite, Android debug APK, and release-candidate validation to pass on this exact branch head before merging or resuming feature work.
