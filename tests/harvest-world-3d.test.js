@@ -137,7 +137,8 @@ test("3D Harvest World is a Babylon scene shared with Android", () => {
 test("failed lazy Harvest Trail loads can retry instead of reusing a rejected promise", () => {
  const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
  const game=fs.readFileSync(path.join(root,"game.js"),"utf8");
- assert.match(html,/const pending=sources\.reduce/,"the lazy loader must keep the in-flight promise separate");
+ assert.match(html,/const pending=Promise\.all\(sources\.map\(load\)\)\.then/,"the lazy loader must keep the concurrent in-flight promise separate");
+ assert.match(html,/window\.__harvestWorld3DLoading=pending/,"concurrent requests must share the same in-flight promise");
  assert.match(html,/if\(!window\.HarvestWorld3D\)throw new Error\("3D runtime loaded without initializing"\)/,"a missing runtime must be treated as a failed load");
  assert.match(html,/pending\.catch\(\(\)=>\{if\(window\.__harvestWorld3DLoading===pending\)window\.__harvestWorld3DLoading=null\}\)/,"a rejected load must clear only its own cached promise so a later open can retry");
  assert.match(game,/Close and reopen the trail to retry/);
