@@ -16,7 +16,8 @@ test("3D Harvest World is a Babylon scene shared with Android", () => {
  assert.ok(web.includes("new BABYLON.Color4(0,0,0,0)")&&web.includes("alpha:true"),"the 3D canvas must remain transparent over the permanent countryside");
  assert.ok(sceneCss.includes('url("./assets/harvest-world.svg")'),"the countryside must be visible before 3D models finish decoding");
  assert.ok(backdrop.includes('id="zimbabwe-brick-house-west"')&&backdrop.includes('id="zimbabwe-brick-house-east"'),"the immediate offline backdrop must include permanent rural homes");
- assert.ok(game.includes("world.loadingStatus||\"Zimbabwe countryside · choose your next harvest\"")&&game.includes("fallback.hidden=terrainReady"),"the map must report real loading progress and keep the illustrated fallback visible until road terrain is ready");\n assert.ok(game.includes("terrainFailed=!terrainReady&&!!world.assetsReady"),"a completed but failed terrain import must keep the countryside fallback visible");
+ assert.ok(game.includes("world.loadingStatus||\"Zimbabwe countryside · choose your next harvest\"")&&game.includes("fallback.hidden=terrainReady"),"the map must report real loading progress and keep the illustrated fallback visible until road terrain is ready");
+ assert.ok(game.includes("terrainFailed=!terrainReady&&!!world.assetsReady"),"a completed but failed terrain import must keep the countryside fallback visible");
  assert.equal(android, web, "Android 3D runtime must match browser runtime");
  assert.equal(androidGame, game, "Android game progression must match browser progression");
  assert.equal(androidHtml, html, "Android HTML must match browser HTML");
@@ -132,4 +133,11 @@ test("3D Harvest World is a Babylon scene shared with Android", () => {
  assert.equal(fs.readFileSync(path.join(root, "android/app/src/main/assets/sw.js"), "utf8"), fs.readFileSync(path.join(root, "sw.js"), "utf8"));
  assert.match(fs.readFileSync(path.join(root, "scripts/prepare-babylon-runtime.js"), "utf8"), /babylonjs-loaders/);
 });
-\ntest("failed lazy Harvest Trail loads can retry instead of reusing a rejected promise", () => {\n const html=fs.readFileSync(path.join(root,"index.html"),"utf8");\n assert.match(html,/const pending=sources\\.reduce/,"the lazy loader must keep the in-flight promise separate");\n assert.match(html,/if\\(!window\\.HarvestWorld3D\\)throw new Error\\("3D runtime loaded without initializing"\\)/,"a missing runtime must be treated as a failed load");\n assert.match(html,/pending\\.catch\\(\\(\\)=>\\{if\\(window\\.__harvestWorld3DLoading===pending\\)window\\.__harvestWorld3DLoading=null\\}\\)/,"a rejected load must clear only its own cached promise so a later open can retry");\n assert.match(html,/Close and reopen the trail to retry/);\n});\n
+
+test("failed lazy Harvest Trail loads can retry instead of reusing a rejected promise", () => {
+ const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+ assert.match(html,/const pending=sources\\.reduce/,"the lazy loader must keep the in-flight promise separate");
+ assert.match(html,/if\\(!window\\.HarvestWorld3D\\)throw new Error\\("3D runtime loaded without initializing"\\)/,"a missing runtime must be treated as a failed load");
+ assert.match(html,/pending\\.catch\\(\\(\\)=>\\{if\\(window\\.__harvestWorld3DLoading===pending\\)window\\.__harvestWorld3DLoading=null\\}\\)/,"a rejected load must clear only its own cached promise so a later open can retry");
+ assert.match(html,/Close and reopen the trail to retry/);
+});
