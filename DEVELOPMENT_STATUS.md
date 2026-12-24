@@ -623,3 +623,21 @@ Complete physical Android WebView validation on a modest/older phone and a curre
 - No game source, save format, permissions, app identity, ads, paid dependencies or signing credentials changed in this verification increment. This entry records CI evidence only; it does not claim a real-device run.
 - Remaining release gates: install and exercise the exact candidate on physical Android devices (including the user's tablet), TalkBack and external keyboard, rotation/background/resume/offline/save-transfer behavior, low-memory and frame-time profiling, final privacy/store/identity review, and user-controlled production signing. Do not distribute the unsigned artifact.
 - Next: prioritise hands-on Android WebView accessibility and modest-device performance QA; only address source defects that can be reproduced and covered by tests.
+
+## Stage 41 QA diagnostics — long-session crop drag (2026-12-22)
+
+- Rechecked repository access, default branch `main`, latest commit `cd13ac60c0ac062c9d4fddc707cea04e897c60ca`, recent history, project tree, Node test script (`npm test`), existing gameplay/browser/Android tests, and current Actions runs before making changes.
+- The long-session browser QA failure reproduces in the latest available visual-QA attempt [50492832061, attempt 2](https://github.com/tapiwanashemanyonga-gif/Maize-Crush/actions/runs/50492832061): `dragPath()` waits for an exact selected-tile count after each pointer movement and times out during the 20-harvest soak. The Android debug job and gameplay checks on the same commit passed. The optional emulator diagnostic was skipped.
+- This increment changes only the browser QA harness: selection waits now capture selected crop coordinates, expected count, target tile bounds, hit-tested tile, board bounds and active element when a drag step stalls. It preserves the original 5-second assertion and pointer gesture; it does not weaken the test or change game behavior.
+- Branch: `qa/diagnose-long-session-drag-selection`. Validation is pending fresh PR CI; no local Playwright or physical-device run is claimed.
+- Remaining: inspect the new diagnostic output and then fix the underlying gesture/test issue with a reproducible regression. Physical Android accessibility/performance validation, save/restore/device lifecycle checks, and final store/privacy review remain release gates.
+- Next: run the full CI matrix on this QA instrumentation, then use the captured state to isolate pointer capture, hit testing, or selection-path divergence.
+
+## 22 December 2026 — Smoothness and browser QA follow-up
+
+- Investigated the latest failed browser visual QA job for PR #154. The failure was not a crop-drag timeout: Playwright timed out clicking `#shuffle-button` in `verifyKeyboardConnect()` because a completed round correctly disables Shuffle.
+- Updated `tests/browser-visual-qa.js` so `useFreshField()` settles board animations, dismisses terminal result dialogs, and restarts a completed round before using Shuffle. The original gameplay assertions and connect-path rules remain unchanged.
+- Commit: `362bffa928319808796b1c0a5b32e91ab2dcb873` on `qa/diagnose-long-session-drag-selection`.
+- Validation: CI for this exact commit is pending; no local Playwright run or physical-device benchmark is claimed.
+- No gameplay/runtime files, ads, permissions, save formats, or signing material changed.
+- Next: require browser visual QA, gameplay checks, Android APK and release-candidate workflows to pass on this commit. Once the QA blocker is clear, profile actual input/render frame work and make one measured runtime smoothness improvement.
