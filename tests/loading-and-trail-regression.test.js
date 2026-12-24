@@ -55,3 +55,13 @@ test("optional 3D assets are runtime cached, not required for service-worker ins
   assert.match(sw, /maize-crush-shell-v33/);
   assert.match(sw, /cache\.put\(request, response\.clone\(\)\)/);
 });
+
+
+test("3D rendering is resumed only while the Harvest Trail dialog is open", () => {
+  const game = read("game.js");
+  const world = read("harvest-world-3d.js");
+  assert.match(game, /window\.HarvestWorld3D\.resume\(\)/);
+  assert.match(game, /map\.addEventListener\("close",\(\)=>\{if\(window\.HarvestWorld3D\)window\.HarvestWorld3D\.pause\(\)\}\)/);
+  assert.match(world, /function setRenderLoop\(shouldRun\)/);
+  assert.match(world, /document\.hidden/);
+});
