@@ -28,7 +28,7 @@ test("3D Harvest World is a Babylon scene shared with Android", () => {
  assert.doesNotMatch(html, /cdn\.babylonjs\.com/);
  assert.match(fs.readFileSync(path.join(root, "scripts/prepare-babylon-runtime.js"), "utf8"), /babylonjs\/babylon\.js/);
  assert.match(html, /harvest-world-canvas/);
- assert.match(game, /HarvestWorld3D\.focusLevel\(level,true\)/);
+ assert.match(game, /world\.focusLevel\(level,true\)/);
  assert.ok(html.includes("babylonjs.loaders.min.js"));
  assert.ok(web.includes("harvest-world-farmstead.glb"));
  assert.ok(fs.readFileSync(path.join(root, "scripts/build_harvest_world_assets.py"), "utf8").includes("export_scene.gltf"));
@@ -136,8 +136,9 @@ test("3D Harvest World is a Babylon scene shared with Android", () => {
 
 test("failed lazy Harvest Trail loads can retry instead of reusing a rejected promise", () => {
  const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+ const game=fs.readFileSync(path.join(root,"game.js"),"utf8");
  assert.match(html,/const pending=sources\.reduce/,"the lazy loader must keep the in-flight promise separate");
  assert.match(html,/if\(!window\.HarvestWorld3D\)throw new Error\("3D runtime loaded without initializing"\)/,"a missing runtime must be treated as a failed load");
  assert.match(html,/pending\.catch\(\(\)=>\{if\(window\.__harvestWorld3DLoading===pending\)window\.__harvestWorld3DLoading=null\}\)/,"a rejected load must clear only its own cached promise so a later open can retry");
- assert.match(html,/Close and reopen the trail to retry/);
+ assert.match(game,/Close and reopen the trail to retry/);
 });
