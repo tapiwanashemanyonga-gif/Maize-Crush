@@ -181,7 +181,9 @@ test("Android release candidate enables KVM before launching the signed game APK
 test("Android WebView drag sampling resolves tile coordinates and includes the pointer-up endpoint", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "game.js"), "utf8");
   assert.ok(source.includes("function locateTileAtPoint(x,y)"));
-  assert.ok(source.includes('pointermove",e=>{if(pointerDown&&activePointerId===e.pointerId)extendPath(locateTileAtPoint(e.clientX,e.clientY)'));
+  assert.ok(source.includes("pendingPointerEvent={pointerId:e.pointerId,x:e.clientX,y:e.clientY}"), "pointer moves must retain the latest coordinates for frame-coalesced sampling");
+  assert.ok(source.includes("window.requestAnimationFrame(()=>{pointerMoveFrame=0;const point=pendingPointerEvent;pendingPointerEvent=null;"), "drag sampling must be coalesced to one animation frame");
+  assert.ok(source.includes("extendPath(locateTileAtPoint(point.x,point.y))"), "the sampled pointer position must resolve to a crop tile");
   assert.ok(source.includes('pointerup",e=>{if(activePointerId!==e.pointerId)return;extendPath(locateTileAtPoint(e.clientX,e.clientY)'));
 });
 
