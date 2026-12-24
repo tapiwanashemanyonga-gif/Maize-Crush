@@ -106,10 +106,12 @@ async function enterGameFromJourney(page, verify = false) {
       road: !!document.querySelector("#level-map .map-route"),
       roadLayers: document.querySelectorAll("#level-map .map-route path").length,
       vehicle: !!document.querySelector("#level-map .road-vehicle"),
+      renderLoopActive: !!window.HarvestWorld3D?.renderLoopActive,
+      renderPixelRatio: Number(window.HarvestWorld3D?.renderPixelRatio || 0),
       perspective: getComputedStyle(document.querySelector("#level-map .map-world-levels")).perspective,
       play: document.querySelector("#map-play-current")?.textContent?.trim()
     }));
-    if (!journey.threeD || !journey.farmsteadLoaded || !journey.terrainLoaded || !journey.settlementLoaded || journey.settlementMeshCount < 1 || journey.settlementMeshCount > 24 || journey.terrainMeshCount < 1 || journey.terrainMeshCount > 12 || journey.farmsteadMeshCount < 1 || journey.farmsteadMeshCount > 12 || journey.gateCount !== 4 || !journey.canvas || !journey.fallbackHidden || journey.title !== "Harvest Trail" || journey.chapters < 1 || journey.markers !== 4 || !journey.road || journey.roadLayers < 5 || !journey.vehicle || journey.perspective === "none" || !/^▶ Play Level 1$/.test(journey.play || "")) {
+    if (!journey.threeD || !journey.farmsteadLoaded || !journey.terrainLoaded || !journey.settlementLoaded || journey.settlementMeshCount < 1 || journey.settlementMeshCount > 24 || journey.terrainMeshCount < 1 || journey.terrainMeshCount > 12 || journey.farmsteadMeshCount < 1 || journey.farmsteadMeshCount > 12 || journey.gateCount !== 4 || !journey.canvas || !journey.fallbackHidden || journey.title !== "Harvest Trail" || journey.chapters < 1 || journey.markers !== 4 || !journey.road || journey.roadLayers < 5 || !journey.vehicle || !journey.renderLoopActive || (innerWidth <= 700 && journey.renderPixelRatio > 1) || journey.perspective === "none" || !/^▶ Play Level 1$/.test(journey.play || "")) {
       throw new Error("Harvest Trail launch screen is incomplete: " + JSON.stringify(journey));
     }
   }
@@ -188,6 +190,11 @@ async function enterGameFromJourney(page, verify = false) {
   }
   await page.locator("#map-play-current").click();
   await page.waitForFunction(() => { const map=document.querySelector("#level-map"); return !!map && !map.open; }, null, {timeout:3000});
+  await page.waitForFunction(() => window.HarvestWorld3D?.renderLoopActive === false, null, {timeout:3000});
+  await page.locator("#level-map-button").click();
+  await page.waitForFunction(() => window.HarvestWorld3D?.renderLoopActive === true, null, {timeout:3000});
+  await page.locator("#level-map-close").click();
+  await page.waitForFunction(() => { const map=document.querySelector("#level-map"); return !!map && !map.open && window.HarvestWorld3D?.renderLoopActive === false; }, null, {timeout:3000});
   return focusCheckSummary;
 }
 
