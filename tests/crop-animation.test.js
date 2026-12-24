@@ -37,7 +37,7 @@ test("harvest clear and refill animations stay in sync across browser and Androi
     assert.ok(browserCss.includes(".crop-tile."+effect+"-clearing.harvest-impact::after"));
   }
   assert.ok(browserCss.includes(".crop-tile.harvest-impact::before{display:none;animation:none!important}"));
-  assert.ok(browserGame.includes("lastObjectiveProgressKey=null;"));
+  assert.match(browserGame,/lastObjectiveProgressKey=null(?:,|;)/, "objective progress animation state must start uninitialized");
   assert.ok(browserGame.includes("objective-progress-pop"));
   assert.ok(browserGame.includes("objectiveProgressKey!==lastObjectiveProgressKey"));
   assert.ok(browserCss.includes(".objective-card.objective-progress-pop"));
