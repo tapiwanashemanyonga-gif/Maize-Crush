@@ -65,3 +65,17 @@ test("3D rendering is resumed only while the Harvest Trail dialog is open", () =
   assert.match(world, /function setRenderLoop\(shouldRun\)/);
   assert.match(world, /document\.hidden/);
 });
+
+
+test("optional 3D scripts download concurrently but execute in dependency order", () => {
+  const html = read("index.html");
+  const loaderStart = html.indexOf("window.loadHarvestWorld3D=function()");
+  const loaderEnd = html.indexOf("};window.addEventListener(\"load\"", loaderStart);
+  const loader = html.slice(loaderStart, loaderEnd);
+  assert.match(loader, /script\.async=false/);
+  assert.match(loader, /Promise\.all\(sources\.map\(load\)\)/);
+  assert.doesNotMatch(loader, /sources\.reduce\(\(promise,src\)=>promise\.then\(\(\)=>load\(src\)\)/);
+  assert.ok(loader.indexOf("./vendor/babylon.js") < loader.indexOf("./vendor/babylonjs.loaders.min.js"));
+  assert.ok(loader.indexOf("./vendor/babylonjs.loaders.min.js") < loader.indexOf("./harvest-world-3d.js"));
+  assert.equal(read("index.html"), read("android/app/src/main/assets/index.html"));
+});
