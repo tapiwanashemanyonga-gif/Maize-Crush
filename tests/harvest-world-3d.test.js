@@ -16,7 +16,8 @@ test("3D Harvest World is a Babylon scene shared with Android", () => {
  assert.ok(web.includes("new BABYLON.Color4(0,0,0,0)")&&web.includes("alpha:true"),"the 3D canvas must remain transparent over the permanent countryside");
  assert.ok(sceneCss.includes('url("./assets/harvest-world.svg")'),"the countryside must be visible before 3D models finish decoding");
  assert.ok(backdrop.includes('id="zimbabwe-brick-house-west"')&&backdrop.includes('id="zimbabwe-brick-house-east"'),"the immediate offline backdrop must include permanent rural homes");
- assert.ok(game.includes("Zimbabwe countryside · choose your next harvest")&&!game.includes("statusElement.textContent=status"),"asset progress must not replace the always-ready countryside message");
+ assert.ok(game.includes("world.loadingStatus||\"Zimbabwe countryside · choose your next harvest\"")&&game.includes("fallback.hidden=terrainReady"),"the map must report real loading progress and keep the illustrated fallback visible until road terrain is ready");
+ assert.ok(game.includes("terrainFailed=!terrainReady&&!!world.assetsReady"),"a completed but failed terrain import must keep the countryside fallback visible");
  assert.equal(android, web, "Android 3D runtime must match browser runtime");
  assert.equal(androidGame, game, "Android game progression must match browser progression");
  assert.equal(androidHtml, html, "Android HTML must match browser HTML");
@@ -27,7 +28,7 @@ test("3D Harvest World is a Babylon scene shared with Android", () => {
  assert.doesNotMatch(html, /cdn\.babylonjs\.com/);
  assert.match(fs.readFileSync(path.join(root, "scripts/prepare-babylon-runtime.js"), "utf8"), /babylonjs\/babylon\.js/);
  assert.match(html, /harvest-world-canvas/);
- assert.match(game, /HarvestWorld3D\.focusLevel\(level,true\)/);
+ assert.match(game, /world\.focusLevel\(level,true\)/);
  assert.ok(html.includes("babylonjs.loaders.min.js"));
  assert.ok(web.includes("harvest-world-farmstead.glb"));
  assert.ok(fs.readFileSync(path.join(root, "scripts/build_harvest_world_assets.py"), "utf8").includes("export_scene.gltf"));
@@ -91,7 +92,7 @@ test("3D Harvest World is a Babylon scene shared with Android", () => {
  assert.ok(web.includes("Road and terrain ready · loading homesteads…"), "the playable road must be reported ready before optional houses");
  assert.ok(web.includes("const optionalAssetsPromise=terrainPromise.then"), "homestead GLBs must not compete with the initial terrain import");
  assert.ok(web.includes("get loadingStatus(){return loadStatus}") && web.includes("set onLoadProgress(callback)"), "the map must expose and report real asset loading progress");
- assert.ok(game.includes("window.HarvestWorld3D.onLoadProgress=()=>"), "the Harvest Trail must display the current asset loading stage");
+ assert.ok(game.includes("world.onLoadProgress=updateTrailLoadState"), "the Harvest Trail must display the current asset loading stage");
  assert.ok(web.includes("settlementEastZ=38,settlementEastX=roadX(settlementEastZ)+16.2") && web.includes("settlementWestZ=74,settlementWestX=roadX(settlementWestZ)-16.2"), "both 22m homestead yards must clear the 8.15m drainage ditch");
  assert.ok(web.includes("farmsteadZ=14,farmsteadX=roadX(farmsteadZ)+17.5"), "the first farmstead and its roadside tree must remain outside the asphalt shoulder");
  assert.ok(web.includes("farmsteadZ=14,farmsteadX=roadX(farmsteadZ)+17.5"));
@@ -131,4 +132,13 @@ test("3D Harvest World is a Babylon scene shared with Android", () => {
  assert.ok(web.includes("harvest-world-settlement.glb"), "settlement remains available to the lazy-loaded 3D runtime");
  assert.equal(fs.readFileSync(path.join(root, "android/app/src/main/assets/sw.js"), "utf8"), fs.readFileSync(path.join(root, "sw.js"), "utf8"));
  assert.match(fs.readFileSync(path.join(root, "scripts/prepare-babylon-runtime.js"), "utf8"), /babylonjs-loaders/);
+});
+
+test("failed lazy Harvest Trail loads can retry instead of reusing a rejected promise", () => {
+ const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+ const game=fs.readFileSync(path.join(root,"game.js"),"utf8");
+ assert.match(html,/const pending=sources\.reduce/,"the lazy loader must keep the in-flight promise separate");
+ assert.match(html,/if\(!window\.HarvestWorld3D\)throw new Error\("3D runtime loaded without initializing"\)/,"a missing runtime must be treated as a failed load");
+ assert.match(html,/pending\.catch\(\(\)=>\{if\(window\.__harvestWorld3DLoading===pending\)window\.__harvestWorld3DLoading=null\}\)/,"a rejected load must clear only its own cached promise so a later open can retry");
+ assert.match(game,/Close and reopen the trail to retry/);
 });
