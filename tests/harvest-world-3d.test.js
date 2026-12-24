@@ -142,3 +142,20 @@ test("failed lazy Harvest Trail loads can retry instead of reusing a rejected pr
  assert.match(html,/pending\.catch\(\(\)=>\{if\(window\.__harvestWorld3DLoading===pending\)window\.__harvestWorld3DLoading=null\}\)/,"a rejected load must clear only its own cached promise so a later open can retry");
  assert.match(game,/Close and reopen the trail to retry/);
 });
+
+
+test("Harvest Trail renderer pauses off-screen and uses lower-cost mobile rendering", () => {
+ const web=fs.readFileSync(path.join(root,"harvest-world-3d.js"),"utf8");
+ const game=fs.readFileSync(path.join(root,"game.js"),"utf8");
+ assert.match(web,/function setRenderLoop\(shouldRun\)/);
+ assert.match(web,/function pause\(\)\{trailOpen=false;setRenderLoop\(false\)\}/);
+ assert.match(web,/function resume\(\)\{trailOpen=true;setRenderLoop\(true\)\}/);
+ assert.match(web,/visibilitychange",\(\)=>setRenderLoop\(trailOpen&&!document\.hidden\)/);
+ assert.match(web,/antialias:!mobileDevice/);
+ assert.match(web,/mobileDevice\?1:1\.5/);
+ assert.match(web,/new BABYLON\.ShadowGenerator\(mobileDevice\?512:1024,sun\)/);
+ assert.match(web,/useBlurExponentialShadowMap=!mobileDevice/);
+ assert.doesNotMatch(web,/onBeforeRenderObservable\.add/);
+ assert.match(game,/map\.addEventListener\("close",\(\)=>\{if\(window\.HarvestWorld3D\)window\.HarvestWorld3D\.pause\(\)\}\)/);
+ assert.match(game,/window\.HarvestWorld3D\.resume\(\)/);
+});
