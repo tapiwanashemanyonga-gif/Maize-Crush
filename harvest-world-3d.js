@@ -92,6 +92,18 @@ function buildWorld(startLevel){
    return true;
   }).catch(error=>{console.warn("Authored world asset unavailable:",filename,error);return false});
  };
+ const cloneAuthoredAsset=(sourceMeshes,anchorName,position,scale,rotationY=0)=>{
+  if(!sourceMeshes.length)return false;
+  const anchor=new BABYLON.TransformNode(anchorName,scene);
+  anchor.position.copyFrom(position);anchor.scaling.setAll(scale);anchor.rotation.y=rotationY;
+  const clones=sourceMeshes.map(mesh=>{
+   const clone=mesh.clone(mesh.name+"-instance",anchor,true);
+   clone.parent=anchor;clone.receiveShadows=true;shadowGenerator.addShadowCaster(clone,true);
+   return clone;
+  });
+  settlementMeshCount+=clones.length;settlementAnchors.push({anchor,meshes:clones});
+  return true;
+ };
  // Load the road-bearing terrain first so the journey becomes visible before optional homestead detail.
  // The settlement yards are 22m wide at 0.72 scale. Keeping their anchors 16.2m from the road centreline
  // leaves their nearest yard edge 8.28m away: beyond the 6.15m shoulder and 8.15m drainage ditch.
@@ -106,9 +118,11 @@ function buildWorld(startLevel){
   const farmsteadPromise=loadAuthoredAsset("harvest-world-farmstead.glb","blender-authored-zimbabwe-farmstead",new BABYLON.Vector3(farmsteadX,terrainHeight(farmsteadX,farmsteadZ),farmsteadZ),.72).then(ok=>{farmsteadLoaded=ok;return ok});
   const settlementEastZ=38,settlementEastX=roadX(settlementEastZ)+16.2;
   const settlementWestZ=74,settlementWestX=roadX(settlementWestZ)-16.2;
-  const settlementEast=loadAuthoredAsset("harvest-world-settlement.glb","blender-authored-rural-settlement-east",new BABYLON.Vector3(settlementEastX,terrainHeight(settlementEastX,settlementEastZ),settlementEastZ),.72);
-  const settlementWest=loadAuthoredAsset("harvest-world-settlement.glb","blender-authored-rural-settlement-west",new BABYLON.Vector3(settlementWestX,terrainHeight(settlementWestX,settlementWestZ),settlementWestZ),.72,Math.PI);
-  const settlementPromise=Promise.all([settlementEast,settlementWest]).then(results=>{settlementLoaded=results.every(Boolean);return settlementLoaded});
+  const settlementPromise=loadAuthoredAsset("harvest-world-settlement.glb","blender-authored-rural-settlement-east",new BABYLON.Vector3(settlementEastX,terrainHeight(settlementEastX,settlementEastZ),settlementEastZ),.72).then(ok=>{
+   const source=settlementAnchors.find(item=>item.anchor.name==="blender-authored-rural-settlement-east");
+   const west=ok&&source?cloneAuthoredAsset(source.meshes,"blender-authored-rural-settlement-west",new BABYLON.Vector3(settlementWestX,terrainHeight(settlementWestX,settlementWestZ),settlementWestZ),.72,Math.PI):false;
+   settlementLoaded=!!ok&&west;return settlementLoaded;
+  });
   return Promise.all([farmsteadPromise,settlementPromise]);
  });
  optionalAssetsPromise.then(()=>{assetsReady=true;setLoadStatus("Harvest Trail ready");});
