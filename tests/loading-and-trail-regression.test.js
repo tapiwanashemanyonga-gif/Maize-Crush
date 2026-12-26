@@ -92,3 +92,6 @@ test("browser visual QA records cold Harvest Trail readiness and asset transfer 
   assert.match(qa, /totalDecodedBytes: resources\.reduce/);
   assert.match(qa, /trailLoadMetrics, \.\.\.dimensions/);
 });
+
+
+test("startup loading screen waits for both core game initialization and page load",()=>{const html=read("index.html"),androidHtml=read("android/app/src/main/assets/index.html"),game=read("game.js"),androidGame=read("android/app/src/main/assets/game.js"),css=read("styles.css"),androidCss=read("android/app/src/main/assets/styles.css");assert.match(html,/id="startup-loading"/);assert.match(html,/id="startup-progress-fill"/);assert.match(html,/maizecrush:ready/);assert.match(html,/if\(pageLoaded\)finishStartup\(\)/);assert.match(game,/dispatchEvent\(new Event\("maizecrush:ready"\)\)/);assert.match(css,/\.startup-loading-done/);assert.equal(html,androidHtml,"browser and Android loading screens must match");assert.equal(game,androidGame,"browser and Android readiness signals must match");assert.equal(css,androidCss,"browser and Android loading styles must match")});
