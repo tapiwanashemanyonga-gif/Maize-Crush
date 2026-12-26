@@ -62,7 +62,8 @@ def _noise(x, y, seed):
 
 
 def _make_image(name, profile, base, strength, height=False):
-    size = 128
+    # Micro-relief maps need less resolution than colour maps on mobile.
+    size = 64 if height else 128
     image = bpy.data.images.new(name, width=size, height=size, alpha=True)
     pixels = []
     seed = sum(ord(ch) for ch in profile) * .017
