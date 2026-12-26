@@ -164,7 +164,8 @@ async function enterGameFromJourney(page, verify = false) {
         visibleKopjeCrestSamplesBelowHeader,
         fogDensity: world.fogDensity,
         nearestSettlement,
-        radius: Math.hypot(position[0] - target[0], position[1] - target[1], position[2] - target[2])
+        radius: Math.hypot(position[0] - target[0], position[1] - target[1], position[2] - target[2]),
+        loadMetrics: world.loadMetrics
       };
     });
     focusCheckSummary = { ...focusCheck, trailLoadMs };
@@ -750,7 +751,8 @@ async function runViewport(browser, profile, viewport) {
       /(?:babylon(?:js\.loaders)?(?:\.min)?\.js|harvest-world-[^/]+\.glb)$/i.test(new URL(entry.name).pathname)
     );
     return {
-      trailReadyMs: Math.round(performance.now() - window.__maizeCrushQaDocumentStart),
+      pageToTrailReadyMs: Math.round(performance.now() - window.__maizeCrushQaDocumentStart),
+      worldLoadMetrics: window.HarvestWorld3D?.loadMetrics || null,
       resources: resources.map(entry => ({
         asset: new URL(entry.name).pathname.split("/").pop(),
         durationMs: Math.round(entry.duration),
@@ -761,7 +763,12 @@ async function runViewport(browser, profile, viewport) {
       totalDecodedBytes: resources.reduce((total, entry) => total + entry.decodedBodySize, 0)
     };
   });
-  if (trailLoadMetrics.trailReadyMs <= 0 || !trailLoadMetrics.resources.some(item => item.asset === "harvest-world-terrain.glb")) {
+  if (trailLoadMetrics.pageToTrailReadyMs <= 0 ||
+      !trailLoadMetrics.worldLoadMetrics ||
+      trailLoadMetrics.worldLoadMetrics.terrainReadyMs <= 0 ||
+      trailLoadMetrics.worldLoadMetrics.assetsReadyMs < trailLoadMetrics.worldLoadMetrics.terrainReadyMs ||
+      !["harvest-world-terrain.glb","harvest-world-farmstead.glb","harvest-world-settlement.glb"].every(asset => trailLoadMetrics.worldLoadMetrics.assets.some(item => item.asset === asset && item.success && item.durationMs >= 0)) ||
+      !trailLoadMetrics.resources.some(item => item.asset === "harvest-world-terrain.glb")) {
     throw new Error(profile + " did not produce valid cold-load timing/resource measurements: " + JSON.stringify(trailLoadMetrics));
   }
   await page.locator("#game-board .crop-tile").first().waitFor({ state: "visible", timeout: 15000 });
