@@ -739,9 +739,29 @@ async function runViewport(browser, profile, viewport) {
 
   await page.addInitScript(() => {
     localStorage.setItem("maize-crush-tutorial-seen", "true");
+    window.__maizeCrushQaDocumentStart = performance.now();
   });
   await page.goto(BASE_URL, { waitUntil: "networkidle", timeout: 30000 });
   const journeyVisual = await enterGameFromJourney(page, true);
+  const trailLoadMetrics = await page.evaluate(() => {
+    const resources = performance.getEntriesByType("resource").filter(entry =>
+      /(?:babylon(?:js\.loaders)?(?:\.min)?\.js|harvest-world-[^/]+\.glb)$/i.test(new URL(entry.name).pathname)
+    );
+    return {
+      trailReadyMs: Math.round(performance.now() - window.__maizeCrushQaDocumentStart),
+      resources: resources.map(entry => ({
+        asset: new URL(entry.name).pathname.split("/").pop(),
+        durationMs: Math.round(entry.duration),
+        transferBytes: entry.transferSize,
+        decodedBytes: entry.decodedBodySize
+      })),
+      totalTransferBytes: resources.reduce((total, entry) => total + entry.transferSize, 0),
+      totalDecodedBytes: resources.reduce((total, entry) => total + entry.decodedBodySize, 0)
+    };
+  });
+  if (trailLoadMetrics.trailReadyMs <= 0 || !trailLoadMetrics.resources.some(item => item.asset === "harvest-world-terrain.glb")) {
+    throw new Error(profile + " did not produce valid cold-load timing/resource measurements: " + JSON.stringify(trailLoadMetrics));
+  }
   await page.locator("#game-board .crop-tile").first().waitFor({ state: "visible", timeout: 15000 });
   await page.waitForFunction(() => document.querySelectorAll("#game-board .crop-tile").length === 64);
 
@@ -879,7 +899,7 @@ async function runViewport(browser, profile, viewport) {
   });
 
   await context.close();
-  return { profile, journeyVisual, ...dimensions, mismatchRejected: true, diagonalConnection: true, keyboardConnection, scoreBefore, scoreAfter, layoutWork, longSession };
+  return { profile, journeyVisual, trailLoadMetrics, ...dimensions, mismatchRejected: true, diagonalConnection: true, keyboardConnection, scoreBefore, scoreAfter, layoutWork, longSession };
 }
 
 
