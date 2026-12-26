@@ -88,7 +88,7 @@ async function enterGameFromJourney(page, verify = false) {
     return !!world?.ready && !!world?.assetsReady && !!world?.farmsteadLoaded &&
       !!world?.terrainLoaded && !!world?.settlementLoaded;
   }, null, { timeout: 30000 });
-  const trailLoadMs=await page.evaluate(()=>Math.round(performance.now()-window.__maizeCrushNavigationStart));
+  const trailLoadMs=await page.evaluate(()=>{const startedAt=window.__maizeCrushNavigationStart??window.__maizeCrushQaDocumentStart;return Number.isFinite(startedAt)?Math.round(performance.now()-startedAt):NaN;});
   if(!Number.isFinite(trailLoadMs)||trailLoadMs<=0)throw new Error("Harvest Trail load timing was not captured.");
   if (verify) {
     const journey = await page.evaluate(() => ({
