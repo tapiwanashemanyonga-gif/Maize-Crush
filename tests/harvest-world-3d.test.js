@@ -95,6 +95,9 @@ test("3D Harvest World is a Babylon scene shared with Android", () => {
  assert.ok(web.includes("Road and terrain ready · loading homesteads…"), "the playable road must be reported ready before optional houses");
  assert.ok(web.includes("const optionalAssetsPromise=terrainPromise.then"), "homestead GLBs must not compete with the initial terrain import");
  assert.ok(web.includes("get loadingStatus(){return loadStatus}") && web.includes("set onLoadProgress(callback)"), "the map must expose and report real asset loading progress");
+ assert.ok(web.includes("assetLoadMetrics=[]") && web.includes("worldLoadStartedAt=performance.now()"), "each Harvest Trail opening must reset its own cold-load measurements");
+ assert.ok(web.includes("assetLoadMetrics.push({asset:filename,durationMs:Math.round(performance.now()-startedAt),success:true,meshCount:geometryCount})"), "each authored GLB import must report parse-and-attach duration");
+ assert.ok(web.includes("get loadMetrics(){return{terrainReadyMs,assetsReadyMs,assets:assetLoadMetrics.map(item=>({...item}))}}"), "the scene must expose separate terrain-ready and all-assets-ready timings");
  assert.ok(game.includes("world.onLoadProgress=updateTrailLoadState"), "the Harvest Trail must display the current asset loading stage");
  assert.ok(web.includes("settlementEastZ=38,settlementEastX=roadX(settlementEastZ)+16.2") && web.includes("settlementWestZ=74,settlementWestX=roadX(settlementWestZ)-16.2"), "both 22m homestead yards must clear the 8.15m drainage ditch");
  assert.ok(web.includes("farmsteadZ=14,farmsteadX=roadX(farmsteadZ)+17.5"), "the first farmstead and its roadside tree must remain outside the asphalt shoulder");
