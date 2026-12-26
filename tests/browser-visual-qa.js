@@ -909,7 +909,7 @@ async function verifyCompactViewport(browser) {
   const viewport={width:360,height:640};
   const context=await browser.newContext({viewport,deviceScaleFactor:1,isMobile:true,hasTouch:true});
   const page=await context.newPage();
-  await page.addInitScript(()=>localStorage.setItem("maize-crush-tutorial-seen","true"));
+  await page.addInitScript(()=>{window.__maizeCrushNavigationStart=performance.now();localStorage.setItem("maize-crush-tutorial-seen","true");});
   await page.goto(BASE_URL,{waitUntil:"networkidle",timeout:30000});
   await enterGameFromJourney(page, false);
   await page.locator("#game-board .crop-tile").first().waitFor({state:"visible",timeout:15000});
