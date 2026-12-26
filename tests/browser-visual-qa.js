@@ -88,6 +88,8 @@ async function enterGameFromJourney(page, verify = false) {
     return !!world?.ready && !!world?.assetsReady && !!world?.farmsteadLoaded &&
       !!world?.terrainLoaded && !!world?.settlementLoaded;
   }, null, { timeout: 30000 });
+  const trailLoadMs=await page.evaluate(()=>{const startedAt=window.__maizeCrushNavigationStart??window.__maizeCrushQaDocumentStart;return Number.isFinite(startedAt)?Math.round(performance.now()-startedAt):NaN;});
+  if(!Number.isFinite(trailLoadMs)||trailLoadMs<=0)throw new Error("Harvest Trail load timing was not captured.");
   if (verify) {
     const journey = await page.evaluate(() => ({
       threeD: !!window.HarvestWorld3D?.ready,
@@ -106,10 +108,13 @@ async function enterGameFromJourney(page, verify = false) {
       road: !!document.querySelector("#level-map .map-route"),
       roadLayers: document.querySelectorAll("#level-map .map-route path").length,
       vehicle: !!document.querySelector("#level-map .road-vehicle"),
+      renderLoopActive: !!window.HarvestWorld3D?.renderLoopActive,
+      renderPixelRatio: Number(window.HarvestWorld3D?.renderPixelRatio || 0),
+      viewportWidth: innerWidth,
       perspective: getComputedStyle(document.querySelector("#level-map .map-world-levels")).perspective,
       play: document.querySelector("#map-play-current")?.textContent?.trim()
     }));
-    if (!journey.threeD || !journey.farmsteadLoaded || !journey.terrainLoaded || !journey.settlementLoaded || journey.settlementMeshCount < 1 || journey.settlementMeshCount > 24 || journey.terrainMeshCount < 1 || journey.terrainMeshCount > 12 || journey.farmsteadMeshCount < 1 || journey.farmsteadMeshCount > 12 || journey.gateCount !== 4 || !journey.canvas || !journey.fallbackHidden || journey.title !== "Harvest Trail" || journey.chapters < 1 || journey.markers !== 4 || !journey.road || journey.roadLayers < 5 || !journey.vehicle || journey.perspective === "none" || !/^▶ Play Level 1$/.test(journey.play || "")) {
+    if (!journey.threeD || !journey.farmsteadLoaded || !journey.terrainLoaded || !journey.settlementLoaded || journey.settlementMeshCount < 1 || journey.settlementMeshCount > 24 || journey.terrainMeshCount < 1 || journey.terrainMeshCount > 12 || journey.farmsteadMeshCount < 1 || journey.farmsteadMeshCount > 12 || journey.gateCount !== 4 || !journey.canvas || !journey.fallbackHidden || journey.title !== "Harvest Trail" || journey.chapters < 1 || journey.markers !== 4 || !journey.road || journey.roadLayers < 5 || !journey.vehicle || !journey.renderLoopActive || (journey.viewportWidth <= 700 && journey.renderPixelRatio > 1) || journey.perspective === "none" || !/^▶ Play Level 1$/.test(journey.play || "")) {
       throw new Error("Harvest Trail launch screen is incomplete: " + JSON.stringify(journey));
     }
   }
@@ -159,10 +164,11 @@ async function enterGameFromJourney(page, verify = false) {
         visibleKopjeCrestSamplesBelowHeader,
         fogDensity: world.fogDensity,
         nearestSettlement,
-        radius: Math.hypot(position[0] - target[0], position[1] - target[1], position[2] - target[2])
+        radius: Math.hypot(position[0] - target[0], position[1] - target[1], position[2] - target[2]),
+        loadMetrics: world.loadMetrics
       };
     });
-    focusCheckSummary = focusCheck;
+    focusCheckSummary = { ...focusCheck, trailLoadMs };
     const targetShift = focusCheck.cameraTarget[2] - beforeFocus.cameraTarget[2];
     const positionShift = focusCheck.cameraPosition[2] - beforeFocus.cameraPosition[2];
     if (focusCheck.activeLevel !== 3 ||
@@ -188,6 +194,11 @@ async function enterGameFromJourney(page, verify = false) {
   }
   await page.locator("#map-play-current").click();
   await page.waitForFunction(() => { const map=document.querySelector("#level-map"); return !!map && !map.open; }, null, {timeout:3000});
+  await page.waitForFunction(() => window.HarvestWorld3D?.renderLoopActive === false, null, {timeout:3000});
+  await page.locator("#level-map-button").click();
+  await page.waitForFunction(() => window.HarvestWorld3D?.renderLoopActive === true, null, {timeout:3000});
+  await page.locator("#level-map-close").click();
+  await page.waitForFunction(() => { const map=document.querySelector("#level-map"); return !!map && !map.open && window.HarvestWorld3D?.renderLoopActive === false; }, null, {timeout:3000});
   return focusCheckSummary;
 }
 
@@ -677,7 +688,7 @@ async function verifyResponsiveFit(browser, profile, viewport) {
   const mobile = profile === "short-landscape";
   const context = await browser.newContext({viewport,deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile});
   const page = await context.newPage();
-  await page.addInitScript(() => localStorage.setItem("maize-crush-tutorial-seen","true"));
+  await page.addInitScript(() => { window.__maizeCrushNavigationStart=performance.now(); localStorage.setItem("maize-crush-tutorial-seen","true"); });
   await page.goto(BASE_URL,{waitUntil:"networkidle",timeout:30000});
   await enterGameFromJourney(page, true);
   await page.waitForFunction(() => document.querySelectorAll("#game-board .crop-tile").length===64);
@@ -731,9 +742,35 @@ async function runViewport(browser, profile, viewport) {
 
   await page.addInitScript(() => {
     localStorage.setItem("maize-crush-tutorial-seen", "true");
+    window.__maizeCrushQaDocumentStart = performance.now();
   });
   await page.goto(BASE_URL, { waitUntil: "networkidle", timeout: 30000 });
   const journeyVisual = await enterGameFromJourney(page, true);
+  const trailLoadMetrics = await page.evaluate(() => {
+    const resources = performance.getEntriesByType("resource").filter(entry =>
+      /(?:babylon(?:js\.loaders)?(?:\.min)?\.js|harvest-world-[^/]+\.glb)$/i.test(new URL(entry.name).pathname)
+    );
+    return {
+      pageToTrailReadyMs: Math.round(performance.now() - window.__maizeCrushQaDocumentStart),
+      worldLoadMetrics: window.HarvestWorld3D?.loadMetrics || null,
+      resources: resources.map(entry => ({
+        asset: new URL(entry.name).pathname.split("/").pop(),
+        durationMs: Math.round(entry.duration),
+        transferBytes: entry.transferSize,
+        decodedBytes: entry.decodedBodySize
+      })),
+      totalTransferBytes: resources.reduce((total, entry) => total + entry.transferSize, 0),
+      totalDecodedBytes: resources.reduce((total, entry) => total + entry.decodedBodySize, 0)
+    };
+  });
+  if (trailLoadMetrics.pageToTrailReadyMs <= 0 ||
+      !trailLoadMetrics.worldLoadMetrics ||
+      trailLoadMetrics.worldLoadMetrics.terrainReadyMs <= 0 ||
+      trailLoadMetrics.worldLoadMetrics.assetsReadyMs < trailLoadMetrics.worldLoadMetrics.terrainReadyMs ||
+      !["harvest-world-terrain.glb","harvest-world-farmstead.glb","harvest-world-settlement.glb"].every(asset => trailLoadMetrics.worldLoadMetrics.assets.some(item => item.asset === asset && item.success && item.durationMs >= 0)) ||
+      !trailLoadMetrics.resources.some(item => item.asset === "harvest-world-terrain.glb")) {
+    throw new Error(profile + " did not produce valid cold-load timing/resource measurements: " + JSON.stringify(trailLoadMetrics));
+  }
   await page.locator("#game-board .crop-tile").first().waitFor({ state: "visible", timeout: 15000 });
   await page.waitForFunction(() => document.querySelectorAll("#game-board .crop-tile").length === 64);
 
@@ -871,7 +908,7 @@ async function runViewport(browser, profile, viewport) {
   });
 
   await context.close();
-  return { profile, journeyVisual, ...dimensions, mismatchRejected: true, diagonalConnection: true, keyboardConnection, scoreBefore, scoreAfter, layoutWork, longSession };
+  return { profile, journeyVisual, trailLoadMetrics, ...dimensions, mismatchRejected: true, diagonalConnection: true, keyboardConnection, scoreBefore, scoreAfter, layoutWork, longSession };
 }
 
 
@@ -879,7 +916,7 @@ async function verifyCompactViewport(browser) {
   const viewport={width:360,height:640};
   const context=await browser.newContext({viewport,deviceScaleFactor:1,isMobile:true,hasTouch:true});
   const page=await context.newPage();
-  await page.addInitScript(()=>localStorage.setItem("maize-crush-tutorial-seen","true"));
+  await page.addInitScript(()=>{window.__maizeCrushNavigationStart=performance.now();localStorage.setItem("maize-crush-tutorial-seen","true");});
   await page.goto(BASE_URL,{waitUntil:"networkidle",timeout:30000});
   await enterGameFromJourney(page, false);
   await page.locator("#game-board .crop-tile").first().waitFor({state:"visible",timeout:15000});

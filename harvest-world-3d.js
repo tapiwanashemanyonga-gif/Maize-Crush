@@ -1,9 +1,12 @@
 (function(root){
 "use strict";
 const LEVEL_GAP=18;
-let engine=null,scene=null,camera=null,shadowGenerator=null,renderPixelRatio=1,gateMeshes=[],settlementAnchors=[],terrainAnchor=null,tractor=null,tractorWheels=[],activeLevel=1,pageStart=1,resizeBound=false,visibilityBound=false,assetsReady=false,farmsteadLoaded=false,terrainLoaded=false,settlementLoaded=false,farmsteadMeshCount=0,terrainMeshCount=0,settlementMeshCount=0,loadStatus="Preparing Harvest Trail…",onLoadProgress=null;
+let engine=null,scene=null,camera=null,shadowGenerator=null,renderPixelRatio=1,mobileDevice=false,renderFrame=null,renderLoopActive=false,trailOpen=false,gateMeshes=[],settlementAnchors=[],terrainAnchor=null,tractor=null,tractorWheels=[],activeLevel=1,pageStart=1,resizeBound=false,visibilityBound=false,assetsReady=false,farmsteadLoaded=false,terrainLoaded=false,settlementLoaded=false,farmsteadMeshCount=0,terrainMeshCount=0,settlementMeshCount=0,loadStatus="Preparing Harvest Trail…",onLoadProgress=null,assetLoadMetrics=[],worldLoadStartedAt=0,terrainReadyMs=0,assetsReadyMs=0;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function setLoadStatus(message){loadStatus=message;if(typeof onLoadProgress==="function")onLoadProgress(message);}
+function setRenderLoop(shouldRun){const active=!!(shouldRun&&engine&&renderFrame&&!document.hidden);if(active===renderLoopActive)return;if(active){engine.runRenderLoop(renderFrame);renderLoopActive=true}else if(engine){engine.stopRenderLoop();renderLoopActive=false}}
+function pause(){trailOpen=false;setRenderLoop(false)}
+function resume(){trailOpen=true;setRenderLoop(true)}
 const roadX=z=>9.5*Math.sin((z+8)*.043)+2.2*Math.sin(z*.095);
 const terrainHeight=(x,z)=>1.1*Math.sin(z*.035+x*.018)+.65*Math.cos(x*.055-z*.021)+.22*Math.sin(x*.19+z*.11)*Math.cos(z*.16)-.5;
 function mat(name,color,roughness){
@@ -68,33 +71,47 @@ function moveTractor(position,animate){
  });
 }
 function buildWorld(startLevel){
- assetsReady=false;farmsteadLoaded=false;terrainLoaded=false;settlementLoaded=false;farmsteadMeshCount=0;terrainMeshCount=0;settlementMeshCount=0;settlementAnchors=[];terrainAnchor=null;
+ assetsReady=false;farmsteadLoaded=false;terrainLoaded=false;settlementLoaded=false;assetLoadMetrics=[];worldLoadStartedAt=performance.now();terrainReadyMs=0;assetsReadyMs=0;farmsteadMeshCount=0;terrainMeshCount=0;settlementMeshCount=0;settlementAnchors=[];terrainAnchor=null;
  pageStart=Math.floor((Math.max(1,Number(startLevel)||1)-1)/4)*4+1;
  scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(0,0,0,0);scene.shadowsEnabled=true;scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogColor=new BABYLON.Color3(.48,.76,.91);scene.fogDensity=.0011;
  const hemi=new BABYLON.HemisphericLight("sky-light",new BABYLON.Vector3(0,1,0),scene);hemi.intensity=.68;hemi.groundColor=new BABYLON.Color3(.30,.24,.16);
  const sun=new BABYLON.DirectionalLight("sunlight",new BABYLON.Vector3(-.55,-1,.35),scene);sun.position=new BABYLON.Vector3(30,55,-20);sun.intensity=1.18;sun.shadowMinZ=1;sun.shadowMaxZ=180;
- shadowGenerator=new BABYLON.ShadowGenerator(1024,sun);shadowGenerator.useBlurExponentialShadowMap=true;shadowGenerator.blurKernel=18;shadowGenerator.setDarkness(.30);shadowGenerator.bias=.0005;shadowGenerator.normalBias=.025;shadowGenerator.transparencyShadow=true;
+ shadowGenerator=new BABYLON.ShadowGenerator(mobileDevice?512:1024,sun);shadowGenerator.useBlurExponentialShadowMap=!mobileDevice;shadowGenerator.blurKernel=mobileDevice?8:18;shadowGenerator.setDarkness(.30);shadowGenerator.bias=.0005;shadowGenerator.normalBias=.025;shadowGenerator.transparencyShadow=!mobileDevice;
  // Load the authored Blender landscape and farmstead as local GLB assets.
  // Procedural roadside placeholders are deliberately no longer the primary scenery.
  const loadAuthoredAsset=(filename,anchorName,position,scale,rotationY=0)=>{
+  const startedAt=performance.now();
   return BABYLON.SceneLoader.ImportMeshAsync("","./assets/",filename,scene).then(result=>{
    const anchor=new BABYLON.TransformNode(anchorName,scene);
    anchor.position.copyFrom(position);anchor.scaling.setAll(scale);anchor.rotation.y=rotationY;
    const geometryMeshes=result.meshes.filter(mesh=>mesh.name!=="__root__"&&typeof mesh.getTotalVertices==="function"&&mesh.getTotalVertices()>0);
    geometryMeshes.forEach(mesh=>{mesh.parent=anchor;mesh.receiveShadows=true;if(!anchorName.includes("zimbabwe-terrain"))shadowGenerator.addShadowCaster(mesh,true)});
    const geometryCount=geometryMeshes.length;
+   assetLoadMetrics.push({asset:filename,durationMs:Math.round(performance.now()-startedAt),success:true,meshCount:geometryCount});
    if(anchorName.includes("zimbabwe-terrain")){terrainMeshCount=geometryCount;terrainAnchor=anchor;}
    else if(anchorName.includes("zimbabwe-farmstead"))farmsteadMeshCount=geometryCount;
    else if(anchorName.includes("rural-settlement")){settlementMeshCount+=geometryCount;settlementAnchors.push({anchor,meshes:geometryMeshes});}
    return true;
-  }).catch(error=>{console.warn("Authored world asset unavailable:",filename,error);return false});
+  }).catch(error=>{assetLoadMetrics.push({asset:filename,durationMs:Math.round(performance.now()-startedAt),success:false,meshCount:0});console.warn("Authored world asset unavailable:",filename,error);return false});
+ };
+ const cloneAuthoredAsset=(sourceMeshes,anchorName,position,scale,rotationY=0)=>{
+  if(!sourceMeshes.length)return false;
+  const anchor=new BABYLON.TransformNode(anchorName,scene);
+  anchor.position.copyFrom(position);anchor.scaling.setAll(scale);anchor.rotation.y=rotationY;
+  const clones=sourceMeshes.map(mesh=>{
+   const clone=mesh.clone(mesh.name+"-instance",anchor,true);
+   clone.parent=anchor;clone.receiveShadows=true;shadowGenerator.addShadowCaster(clone,true);
+   return clone;
+  });
+  settlementMeshCount+=clones.length;settlementAnchors.push({anchor,meshes:clones});
+  return true;
  };
  // Load the road-bearing terrain first so the journey becomes visible before optional homestead detail.
  // The settlement yards are 22m wide at 0.72 scale. Keeping their anchors 16.2m from the road centreline
  // leaves their nearest yard edge 8.28m away: beyond the 6.15m shoulder and 8.15m drainage ditch.
  setLoadStatus("Loading road and terrain…");
  const terrainPromise=loadAuthoredAsset("harvest-world-terrain.glb","blender-authored-zimbabwe-terrain",new BABYLON.Vector3(0,0,0),1).then(ok=>{
-  terrainLoaded=ok;
+  terrainLoaded=ok;terrainReadyMs=Math.round(performance.now()-worldLoadStartedAt);
   setLoadStatus(ok?"Road and terrain ready · loading homesteads…":"Terrain unavailable · loading homesteads…");
   return ok;
  });
@@ -103,12 +120,14 @@ function buildWorld(startLevel){
   const farmsteadPromise=loadAuthoredAsset("harvest-world-farmstead.glb","blender-authored-zimbabwe-farmstead",new BABYLON.Vector3(farmsteadX,terrainHeight(farmsteadX,farmsteadZ),farmsteadZ),.72).then(ok=>{farmsteadLoaded=ok;return ok});
   const settlementEastZ=38,settlementEastX=roadX(settlementEastZ)+16.2;
   const settlementWestZ=74,settlementWestX=roadX(settlementWestZ)-16.2;
-  const settlementEast=loadAuthoredAsset("harvest-world-settlement.glb","blender-authored-rural-settlement-east",new BABYLON.Vector3(settlementEastX,terrainHeight(settlementEastX,settlementEastZ),settlementEastZ),.72);
-  const settlementWest=loadAuthoredAsset("harvest-world-settlement.glb","blender-authored-rural-settlement-west",new BABYLON.Vector3(settlementWestX,terrainHeight(settlementWestX,settlementWestZ),settlementWestZ),.72,Math.PI);
-  const settlementPromise=Promise.all([settlementEast,settlementWest]).then(results=>{settlementLoaded=results.every(Boolean);return settlementLoaded});
+  const settlementPromise=loadAuthoredAsset("harvest-world-settlement.glb","blender-authored-rural-settlement-east",new BABYLON.Vector3(settlementEastX,terrainHeight(settlementEastX,settlementEastZ),settlementEastZ),.72).then(ok=>{
+   const source=settlementAnchors.find(item=>item.anchor.name==="blender-authored-rural-settlement-east");
+   const west=ok&&source?cloneAuthoredAsset(source.meshes,"blender-authored-rural-settlement-west",new BABYLON.Vector3(settlementWestX,terrainHeight(settlementWestX,settlementWestZ),settlementWestZ),.72,Math.PI):false;
+   settlementLoaded=!!ok&&west;return settlementLoaded;
+  });
   return Promise.all([farmsteadPromise,settlementPromise]);
  });
- optionalAssetsPromise.then(()=>{assetsReady=true;setLoadStatus("Harvest Trail ready");});
+ optionalAssetsPromise.then(()=>{assetsReady=true;assetsReadyMs=Math.round(performance.now()-worldLoadStartedAt);setLoadStatus("Harvest Trail ready");});
  // Place physical level gates directly beside the winding Blender road.
  const gatePoints=[2,36,73,112].map(z=>new BABYLON.Vector3(roadX(z)+4.8,terrainHeight(roadX(z)+4.8,z)+.28,z));
  gatePoints.forEach((p,i)=>createGate(pageStart+i,p));
@@ -116,7 +135,7 @@ function buildWorld(startLevel){
  createTractor(new BABYLON.Vector3(firstRoadX,terrainHeight(firstRoadX,firstRoadZ)+.27,firstRoadZ));
  scene.onPointerObservable.add(info=>{if(info.type!==BABYLON.PointerEventTypes.POINTERTAP)return;const pick=scene.pick(scene.pointerX,scene.pointerY);if(!pick||!pick.hit||!pick.pickedMesh)return;let node=pick.pickedMesh;while(node&&!node.metadata?.level)node=node.parent;if(node&&node.metadata.level<=activeLevel&&typeof root.HarvestWorld3D.onSelectLevel==="function")root.HarvestWorld3D.onSelectLevel(node.metadata.level)});
  camera=new BABYLON.ArcRotateCamera("harvest-follow-camera",Math.PI*1.5,1.49,42,new BABYLON.Vector3(0,0,16),scene);camera.lowerRadiusLimit=25;camera.upperRadiusLimit=65;camera.lowerBetaLimit=.65;camera.upperBetaLimit=1.52;camera.panningSensibility=75;camera.wheelPrecision=45;camera.attachControl(engine.getRenderingCanvas(),true);
- scene.onBeforeRenderObservable.add(()=>{const t=performance.now()*.00025;sun.direction=new BABYLON.Vector3(-.55,-1,.35+Math.sin(t)*.04)});
+ // Keep sunlight fixed so its shadow map is not invalidated by per-frame animation.
 }
 function focusLevel(level,animate){
  activeLevel=clamp(Number(level)||pageStart,pageStart,pageStart+gateMeshes.length-1);
@@ -148,8 +167,9 @@ function focusLevel(level,animate){
 }
 function start(canvasId,level){
  const canvas=document.getElementById(canvasId);if(!canvas||!root.BABYLON)return false;
- if(engine){if(scene&&camera)scene.stopAnimation(camera);engine.dispose();engine=null;scene=null;camera=null;gateMeshes=[]}
- try{engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true,alpha:true,powerPreference:"high-performance"});const mobile=window.matchMedia("(max-width: 700px)").matches;const pixelRatio=Math.max(1,window.devicePixelRatio||1);renderPixelRatio=Math.min(pixelRatio,mobile?1.25:1.5);engine.setHardwareScalingLevel(1/renderPixelRatio);buildWorld(level||1);focusLevel(level||pageStart,false);const renderFrame=()=>{if(scene)scene.render()};engine.runRenderLoop(renderFrame);if(!resizeBound){window.addEventListener("resize",()=>engine&&engine.resize());resizeBound=true}if(!visibilityBound){document.addEventListener("visibilitychange",()=>{if(!engine)return;if(document.hidden)engine.stopRenderLoop();else engine.runRenderLoop(renderFrame)});visibilityBound=true}return true}catch(error){console.error("3D Harvest World failed:",error);return false}
+ if(engine){setRenderLoop(false);if(scene&&camera)scene.stopAnimation(camera);engine.dispose();engine=null;scene=null;camera=null;gateMeshes=[]}
+ trailOpen=false;renderLoopActive=false;renderFrame=null;
+ try{mobileDevice=window.matchMedia("(max-width: 700px)").matches;engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:!mobileDevice,alpha:true,powerPreference:mobileDevice?"low-power":"high-performance"});const pixelRatio=Math.max(1,window.devicePixelRatio||1);renderPixelRatio=Math.min(pixelRatio,mobileDevice?1:1.5);engine.setHardwareScalingLevel(1/renderPixelRatio);buildWorld(level||1);focusLevel(level||pageStart,false);renderFrame=()=>{if(scene)scene.render()};if(!resizeBound){window.addEventListener("resize",()=>engine&&engine.resize());resizeBound=true}if(!visibilityBound){document.addEventListener("visibilitychange",()=>setRenderLoop(trailOpen&&!document.hidden));visibilityBound=true}return true}catch(error){console.error("3D Harvest World failed:",error);return false}
 }
 function getKopjeScreenBounds(){
  if(!engine||!scene||!camera||!terrainAnchor)return[];
@@ -218,5 +238,5 @@ function getSettlementScreenBounds(){
   return{index,left,top,right,bottom,depthMin,depthMax,visible:depthMax>=0&&depthMin<=1&&visibleWidth>=24&&visibleHeight>=24};
  });
 }
-root.HarvestWorld3D={start,focusLevel,get tractorPosition(){return tractor?tractor.position.asArray():null},get tractorVisible(){return!!tractor&&!tractor.isDisposed()},get ready(){return!!scene},get assetsReady(){return assetsReady},get loadingStatus(){return loadStatus},set onLoadProgress(callback){onLoadProgress=typeof callback==="function"?callback:null;if(onLoadProgress)onLoadProgress(loadStatus)},get activeLevel(){return activeLevel},get cameraPosition(){return camera?camera.position.asArray():null},get cameraTarget(){return camera?camera.target.asArray():null},get gatePositions(){return gateMeshes.map(item=>item.group.position.asArray())},get settlementPositions(){return settlementAnchors.map(item=>item.anchor.position.asArray())},get settlementScreenBounds(){return getSettlementScreenBounds()},get kopjeScreenBounds(){return getKopjeScreenBounds()},get fogDensity(){return scene?scene.fogDensity:0},get farmsteadLoaded(){return farmsteadLoaded},get terrainLoaded(){return terrainLoaded},get settlementLoaded(){return settlementLoaded},get settlementMeshCount(){return settlementMeshCount},get terrainMeshCount(){return terrainMeshCount},get farmsteadMeshCount(){return farmsteadMeshCount},get gateCount(){return gateMeshes.length},get shadowsEnabled(){return!!shadowGenerator&&scene&&scene.shadowsEnabled},get renderPixelRatio(){return renderPixelRatio},dispose(){if(scene&&camera)scene.stopAnimation(camera);if(camera)camera.overrideCloneAlphaBetaRadius=null;if(shadowGenerator){shadowGenerator.dispose();shadowGenerator=null}farmsteadMeshCount=0;terrainMeshCount=0;settlementMeshCount=0;settlementAnchors=[];terrainAnchor=null;tractor=null;tractorWheels=[];camera=null;if(engine){engine.stopRenderLoop();engine.dispose();engine=null;scene=null;gateMeshes=[]}}};
+root.HarvestWorld3D={start,focusLevel,pause,resume,get renderLoopActive(){return renderLoopActive},get tractorPosition(){return tractor?tractor.position.asArray():null},get tractorVisible(){return!!tractor&&!tractor.isDisposed()},get ready(){return!!scene},get assetsReady(){return assetsReady},get loadingStatus(){return loadStatus},set onLoadProgress(callback){onLoadProgress=typeof callback==="function"?callback:null;if(onLoadProgress)onLoadProgress(loadStatus)},get activeLevel(){return activeLevel},get cameraPosition(){return camera?camera.position.asArray():null},get cameraTarget(){return camera?camera.target.asArray():null},get gatePositions(){return gateMeshes.map(item=>item.group.position.asArray())},get settlementPositions(){return settlementAnchors.map(item=>item.anchor.position.asArray())},get settlementScreenBounds(){return getSettlementScreenBounds()},get kopjeScreenBounds(){return getKopjeScreenBounds()},get fogDensity(){return scene?scene.fogDensity:0},get farmsteadLoaded(){return farmsteadLoaded},get terrainLoaded(){return terrainLoaded},get settlementLoaded(){return settlementLoaded},get settlementMeshCount(){return settlementMeshCount},get terrainMeshCount(){return terrainMeshCount},get farmsteadMeshCount(){return farmsteadMeshCount},get gateCount(){return gateMeshes.length},get shadowsEnabled(){return!!shadowGenerator&&scene&&scene.shadowsEnabled},get renderPixelRatio(){return renderPixelRatio},get loadMetrics(){return{terrainReadyMs,assetsReadyMs,assets:assetLoadMetrics.map(item=>({...item}))}},dispose(){pause();renderFrame=null;if(scene&&camera)scene.stopAnimation(camera);if(camera)camera.overrideCloneAlphaBetaRadius=null;if(shadowGenerator){shadowGenerator.dispose();shadowGenerator=null}farmsteadMeshCount=0;terrainMeshCount=0;settlementMeshCount=0;settlementAnchors=[];terrainAnchor=null;tractor=null;tractorWheels=[];camera=null;if(engine){engine.stopRenderLoop();engine.dispose();engine=null;scene=null;gateMeshes=[]}}};
 })(window);

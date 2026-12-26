@@ -16,18 +16,20 @@ test("3D Harvest World is a Babylon scene shared with Android", () => {
  assert.ok(web.includes("new BABYLON.Color4(0,0,0,0)")&&web.includes("alpha:true"),"the 3D canvas must remain transparent over the permanent countryside");
  assert.ok(sceneCss.includes('url("./assets/harvest-world.svg")'),"the countryside must be visible before 3D models finish decoding");
  assert.ok(backdrop.includes('id="zimbabwe-brick-house-west"')&&backdrop.includes('id="zimbabwe-brick-house-east"'),"the immediate offline backdrop must include permanent rural homes");
- assert.ok(game.includes("Zimbabwe countryside · choose your next harvest")&&!game.includes("statusElement.textContent=status"),"asset progress must not replace the always-ready countryside message");
+ assert.ok(game.includes("world.loadingStatus||\"Zimbabwe countryside · choose your next harvest\"")&&game.includes("fallback.hidden=terrainReady"),"the map must report real loading progress and keep the illustrated fallback visible until road terrain is ready");
+ assert.ok(game.includes("terrainFailed=!terrainReady&&!!world.assetsReady"),"a completed but failed terrain import must keep the countryside fallback visible");
+ assert.ok(web.includes("cloneAuthoredAsset") && web.includes("settlementEastZ") && !web.includes("const settlementWest=loadAuthoredAsset"), "the rural settlement GLB must be imported once and instanced for the second location");
  assert.equal(android, web, "Android 3D runtime must match browser runtime");
  assert.equal(androidGame, game, "Android game progression must match browser progression");
  assert.equal(androidHtml, html, "Android HTML must match browser HTML");
- for (const feature of ["BABYLON.Engine", "setHardwareScalingLevel(1/renderPixelRatio)", "visibilitychange", "stopRenderLoop()", "get renderPixelRatio()", "BABYLON.ShadowGenerator", "useBlurExponentialShadowMap=true", "shadowGenerator.addShadowCaster(mesh,true)", "scene.shadowsEnabled=true", "get shadowsEnabled()", "level-gate-", "harvest-progress-tractor", "tractor-road-journey", "tractor-wheel-roll-", "tractorPosition", "tractorVisible", "ArcRotateCamera", "onSelectLevel", "ImportMeshAsync", "harvest-world-farmstead.glb", "harvest-world-terrain.glb", "harvest-world-settlement.glb", "terrainLoaded", "settlementLoaded", "settlementMeshCount", "terrainMeshCount", "farmsteadMeshCount", "gateCount", "settlementAnchors", "cameraPosition", "cameraTarget", "gatePositions", "settlementPositions", "settlementScreenBounds", "getSettlementScreenBounds", "getKopjeScreenBounds", "terrainAnchor", "visibleCrestSamplesBelowHeader", "BABYLON.Vector3.Project", "overrideCloneAlphaBetaRadius", "Promise.all"]) {
+ for (const feature of ["BABYLON.Engine", "setHardwareScalingLevel(1/renderPixelRatio)", "visibilitychange", "stopRenderLoop()", "get renderPixelRatio()", "BABYLON.ShadowGenerator", "useBlurExponentialShadowMap=!mobileDevice", "shadowGenerator.addShadowCaster(mesh,true)", "scene.shadowsEnabled=true", "get shadowsEnabled()", "level-gate-", "harvest-progress-tractor", "tractor-road-journey", "tractor-wheel-roll-", "tractorPosition", "tractorVisible", "ArcRotateCamera", "onSelectLevel", "ImportMeshAsync", "harvest-world-farmstead.glb", "harvest-world-terrain.glb", "harvest-world-settlement.glb", "terrainLoaded", "settlementLoaded", "settlementMeshCount", "terrainMeshCount", "farmsteadMeshCount", "gateCount", "settlementAnchors", "cameraPosition", "cameraTarget", "gatePositions", "settlementPositions", "settlementScreenBounds", "getSettlementScreenBounds", "getKopjeScreenBounds", "terrainAnchor", "visibleCrestSamplesBelowHeader", "BABYLON.Vector3.Project", "overrideCloneAlphaBetaRadius", "Promise.all"]) {
   assert.ok(web.includes(feature), "3D scene is missing " + feature);
  }
  assert.ok(html.includes('"./vendor/babylon.js"'), "Babylon engine must be referenced by the on-demand loader");
  assert.doesNotMatch(html, /cdn\.babylonjs\.com/);
  assert.match(fs.readFileSync(path.join(root, "scripts/prepare-babylon-runtime.js"), "utf8"), /babylonjs\/babylon\.js/);
  assert.match(html, /harvest-world-canvas/);
- assert.match(game, /HarvestWorld3D\.focusLevel\(level,true\)/);
+ assert.match(game, /world\.focusLevel\(level,true\)/);
  assert.ok(html.includes("babylonjs.loaders.min.js"));
  assert.ok(web.includes("harvest-world-farmstead.glb"));
  assert.ok(fs.readFileSync(path.join(root, "scripts/build_harvest_world_assets.py"), "utf8").includes("export_scene.gltf"));
@@ -66,6 +68,8 @@ test("3D Harvest World is a Babylon scene shared with Android", () => {
  assert.ok(terrainBuilder.includes("nx, nz = 65, 95") && terrainBuilder.includes("x = -64 + i * 2.0"), "terrain footprint must extend beneath the distant kopje horizon");
  assert.ok(terrainBuilder.includes("MAX_TERRAIN_MESHES = 12"), "natural foliage must remain within the terrain draw-call budget");
  const textureBuilder = fs.readFileSync(path.join(root, "scripts/harvest_world_textures.py"), "utf8");
+ assert.ok(textureBuilder.includes("profile_normals = {}") && textureBuilder.includes("profile_normals[profile]"), "surface normal maps must be shared by material profile instead of duplicated per material");
+ assert.match(textureBuilder,/size = 64 if height else 128/,"micro-relief maps must use a smaller mobile texture than colour maps");
  assert.ok(textureBuilder.includes("TEXTURE_PROFILES"), "Harvest World must define reusable surface texture profiles");
  assert.ok(textureBuilder.includes("image.pack()"), "surface maps must be packed into GLB files for offline use");
  assert.ok(textureBuilder.includes("bpy.ops.uv.smart_project"), "authored meshes must receive UV coordinates");
@@ -91,7 +95,10 @@ test("3D Harvest World is a Babylon scene shared with Android", () => {
  assert.ok(web.includes("Road and terrain ready · loading homesteads…"), "the playable road must be reported ready before optional houses");
  assert.ok(web.includes("const optionalAssetsPromise=terrainPromise.then"), "homestead GLBs must not compete with the initial terrain import");
  assert.ok(web.includes("get loadingStatus(){return loadStatus}") && web.includes("set onLoadProgress(callback)"), "the map must expose and report real asset loading progress");
- assert.ok(game.includes("window.HarvestWorld3D.onLoadProgress=()=>"), "the Harvest Trail must display the current asset loading stage");
+ assert.ok(web.includes("assetLoadMetrics=[]") && web.includes("worldLoadStartedAt=performance.now()"), "each Harvest Trail opening must reset its own cold-load measurements");
+ assert.ok(web.includes("assetLoadMetrics.push({asset:filename,durationMs:Math.round(performance.now()-startedAt),success:true,meshCount:geometryCount})"), "each authored GLB import must report parse-and-attach duration");
+ assert.ok(web.includes("get loadMetrics(){return{terrainReadyMs,assetsReadyMs,assets:assetLoadMetrics.map(item=>({...item}))}}"), "the scene must expose separate terrain-ready and all-assets-ready timings");
+ assert.ok(game.includes("world.onLoadProgress=updateTrailLoadState"), "the Harvest Trail must display the current asset loading stage");
  assert.ok(web.includes("settlementEastZ=38,settlementEastX=roadX(settlementEastZ)+16.2") && web.includes("settlementWestZ=74,settlementWestX=roadX(settlementWestZ)-16.2"), "both 22m homestead yards must clear the 8.15m drainage ditch");
  assert.ok(web.includes("farmsteadZ=14,farmsteadX=roadX(farmsteadZ)+17.5"), "the first farmstead and its roadside tree must remain outside the asphalt shoulder");
  assert.ok(web.includes("farmsteadZ=14,farmsteadX=roadX(farmsteadZ)+17.5"));
@@ -131,4 +138,31 @@ test("3D Harvest World is a Babylon scene shared with Android", () => {
  assert.ok(web.includes("harvest-world-settlement.glb"), "settlement remains available to the lazy-loaded 3D runtime");
  assert.equal(fs.readFileSync(path.join(root, "android/app/src/main/assets/sw.js"), "utf8"), fs.readFileSync(path.join(root, "sw.js"), "utf8"));
  assert.match(fs.readFileSync(path.join(root, "scripts/prepare-babylon-runtime.js"), "utf8"), /babylonjs-loaders/);
+});
+
+test("failed lazy Harvest Trail loads can retry instead of reusing a rejected promise", () => {
+ const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+ const game=fs.readFileSync(path.join(root,"game.js"),"utf8");
+ assert.match(html,/const pending=Promise\.all\(sources\.map\(load\)\)\.then/,"the lazy loader must keep the concurrent in-flight promise separate");
+ assert.match(html,/window\.__harvestWorld3DLoading=pending/,"concurrent requests must share the same in-flight promise");
+ assert.match(html,/if\(!window\.HarvestWorld3D\)throw new Error\("3D runtime loaded without initializing"\)/,"a missing runtime must be treated as a failed load");
+ assert.match(html,/pending\.catch\(\(\)=>\{if\(window\.__harvestWorld3DLoading===pending\)window\.__harvestWorld3DLoading=null\}\)/,"a rejected load must clear only its own cached promise so a later open can retry");
+ assert.match(game,/Close and reopen the trail to retry/);
+});
+
+
+test("Harvest Trail renderer pauses off-screen and uses lower-cost mobile rendering", () => {
+ const web=fs.readFileSync(path.join(root,"harvest-world-3d.js"),"utf8");
+ const game=fs.readFileSync(path.join(root,"game.js"),"utf8");
+ assert.match(web,/function setRenderLoop\(shouldRun\)/);
+ assert.match(web,/function pause\(\)\{trailOpen=false;setRenderLoop\(false\)\}/);
+ assert.match(web,/function resume\(\)\{trailOpen=true;setRenderLoop\(true\)\}/);
+ assert.match(web,/visibilitychange",\(\)=>setRenderLoop\(trailOpen&&!document\.hidden\)/);
+ assert.match(web,/antialias:!mobileDevice/);
+ assert.match(web,/mobileDevice\?1:1\.5/);
+ assert.match(web,/new BABYLON\.ShadowGenerator\(mobileDevice\?512:1024,sun\)/);
+ assert.match(web,/useBlurExponentialShadowMap=!mobileDevice/);
+ assert.doesNotMatch(web,/onBeforeRenderObservable\.add/);
+ assert.match(game,/map\.addEventListener\("close",\(\)=>\{if\(window\.HarvestWorld3D\)window\.HarvestWorld3D\.pause\(\)\}\)/);
+ assert.match(game,/window\.HarvestWorld3D\.resume\(\)/);
 });

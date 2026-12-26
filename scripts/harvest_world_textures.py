@@ -62,7 +62,8 @@ def _noise(x, y, seed):
 
 
 def _make_image(name, profile, base, strength, height=False):
-    size = 128
+    # Micro-relief maps need less resolution than colour maps on mobile.
+    size = 64 if height else 128
     image = bpy.data.images.new(name, width=size, height=size, alpha=True)
     pixels = []
     seed = sum(ord(ch) for ch in profile) * .017
@@ -93,6 +94,7 @@ def _make_image(name, profile, base, strength, height=False):
 def apply_harvest_textures():
     """UV unwrap authored meshes and attach packed colour/height maps by material."""
     profile_images = {}
+    profile_normals = {}
     for material in bpy.data.materials:
         profile = _profile_for(material)
         if not profile or not material.use_nodes:
@@ -108,9 +110,11 @@ def apply_harvest_textures():
         image_key = material.name
         if image_key not in profile_images:
             colour = _make_image("Harvest " + material.name + " colour", profile + material.name, base, colour_strength)
-            height = _make_image("Harvest " + material.name + " normal", profile + material.name, base, colour_strength, True)
-            height.colorspace_settings.name = "Non-Color"
-            profile_images[image_key] = (colour, height)
+            if profile not in profile_normals:
+                normal = _make_image("Harvest " + profile + " shared normal", profile, base, colour_strength, True)
+                normal.colorspace_settings.name = "Non-Color"
+                profile_normals[profile] = normal
+            profile_images[image_key] = (colour, profile_normals[profile])
         colour, height = profile_images[image_key]
         # Retain the authored base tint while adding subtle, deterministic texture.
         tex = nodes.new("ShaderNodeTexImage")

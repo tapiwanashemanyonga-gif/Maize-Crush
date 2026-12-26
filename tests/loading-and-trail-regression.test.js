@@ -55,3 +55,43 @@ test("optional 3D assets are runtime cached, not required for service-worker ins
   assert.match(sw, /maize-crush-shell-v33/);
   assert.match(sw, /cache\.put\(request, response\.clone\(\)\)/);
 });
+
+
+test("3D rendering is resumed only while the Harvest Trail dialog is open", () => {
+  const game = read("game.js");
+  const world = read("harvest-world-3d.js");
+  assert.match(game, /window\.HarvestWorld3D\.resume\(\)/);
+  assert.match(game, /map\.addEventListener\("close",\(\)=>\{if\(window\.HarvestWorld3D\)window\.HarvestWorld3D\.pause\(\)\}\)/);
+  assert.match(world, /function setRenderLoop\(shouldRun\)/);
+  assert.match(world, /document\.hidden/);
+});
+
+
+test("optional 3D scripts download concurrently but execute in dependency order", () => {
+  const html = read("index.html");
+  const loaderStart = html.indexOf("window.loadHarvestWorld3D=function()");
+  const loaderEnd = html.indexOf("};window.addEventListener(\"load\"", loaderStart);
+  const loader = html.slice(loaderStart, loaderEnd);
+  assert.match(loader, /script\.async=false/);
+  assert.match(loader, /Promise\.all\(sources\.map\(load\)\)/);
+  assert.doesNotMatch(loader, /sources\.reduce\(\(promise,src\)=>promise\.then\(\(\)=>load\(src\)\)/);
+  assert.ok(loader.indexOf("./vendor/babylon.js") < loader.indexOf("./vendor/babylonjs.loaders.min.js"));
+  assert.ok(loader.indexOf("./vendor/babylonjs.loaders.min.js") < loader.indexOf("./harvest-world-3d.js"));
+  assert.equal(read("index.html"), read("android/app/src/main/assets/index.html"));
+});
+
+
+test("browser visual QA records cold Harvest Trail readiness and asset transfer metrics", () => {
+  const qa = read("tests/browser-visual-qa.js");
+  assert.match(qa, /window\.__maizeCrushQaDocumentStart = performance\.now\(\)/);
+  assert.match(qa, /pageToTrailReadyMs: Math\.round\(performance\.now\(\) - window\.__maizeCrushQaDocumentStart\)/);
+  assert.match(qa, /worldLoadMetrics: window\.HarvestWorld3D\?\.loadMetrics \|\| null/);
+  assert.match(qa, /worldLoadMetrics\.terrainReadyMs <= 0/);
+  assert.match(qa, /worldLoadMetrics\.assetsReadyMs < trailLoadMetrics\.worldLoadMetrics\.terrainReadyMs/);
+  assert.match(qa, /totalTransferBytes: resources\.reduce/);
+  assert.match(qa, /totalDecodedBytes: resources\.reduce/);
+  assert.match(qa, /trailLoadMetrics, \.\.\.dimensions/);
+});
+
+
+test("startup loading screen waits for both core game initialization and page load",()=>{const html=read("index.html"),androidHtml=read("android/app/src/main/assets/index.html"),game=read("game.js"),androidGame=read("android/app/src/main/assets/game.js"),css=read("styles.css"),androidCss=read("android/app/src/main/assets/styles.css");assert.match(html,/id="startup-loading"/);assert.match(html,/id="startup-progress-fill"/);assert.match(html,/maizecrush:ready/);assert.match(html,/if\(pageLoaded\)finishStartup\(\)/);assert.match(game,/dispatchEvent\(new Event\("maizecrush:ready"\)\)/);assert.match(css,/\.startup-loading-done/);assert.equal(html,androidHtml,"browser and Android loading screens must match");assert.equal(game,androidGame,"browser and Android readiness signals must match");assert.equal(css,androidCss,"browser and Android loading styles must match")});

@@ -2,6 +2,8 @@ name: Maize Crush Signed Android Release
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: ["main"]
   push:
     tags: ["v*"]
 

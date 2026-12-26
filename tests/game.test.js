@@ -181,8 +181,11 @@ test("Android release candidate enables KVM before launching the signed game APK
 test("Android WebView drag sampling resolves tile coordinates and includes the pointer-up endpoint", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "game.js"), "utf8");
   assert.ok(source.includes("function locateTileAtPoint(x,y)"));
-  assert.ok(source.includes('pointermove",e=>{if(pointerDown&&activePointerId===e.pointerId)extendPath(locateTileAtPoint(e.clientX,e.clientY)'));
-  assert.ok(source.includes('pointerup",e=>{if(activePointerId!==e.pointerId)return;extendPath(locateTileAtPoint(e.clientX,e.clientY)'));
+  assert.ok(source.includes("pendingPointerEvent={pointerId:e.pointerId,x:e.clientX,y:e.clientY}"), "pointer moves must retain the latest coordinates for frame-coalesced sampling");
+  assert.ok(source.includes("window.requestAnimationFrame(()=>{pointerMoveFrame=0;const point=pendingPointerEvent;pendingPointerEvent=null;"), "drag sampling must be coalesced to one animation frame");
+  assert.ok(source.includes("extendPath(locateTileAtPoint(point.x,point.y))"), "the sampled pointer position must resolve to a crop tile");
+  assert.ok(source.includes('boardEl.addEventListener("pointerup",e=>{if(activePointerId!==e.pointerId)return;if(pointerMoveFrame){'), "pointer-up must flush and cancel any queued drag sample");
+  assert.ok(source.includes("pendingPointerEvent=null;extendPath(locateTileAtPoint(e.clientX,e.clientY));activePointerId=null;releasePath()"), "pointer-up must include its final coordinates before releasing the path");
 });
 
 test("undo persists the restored stable round checkpoint", () => {
@@ -351,3 +354,6 @@ test("keyboard navigation skips inactive cells without wrapping or allowing a pa
 
 
 test("game controls use icon-only labels, stay on the main field and keep secondary tools in settings",()=>{const root=path.join(__dirname,".."),html=fs.readFileSync(path.join(root,"index.html"),"utf8"),gameSource=fs.readFileSync(path.join(root,"game.js"),"utf8");assert.doesNotMatch(html,/id="tools-toggle-button"/);assert.match(html,/id="sound-toggle"[^>]*title="Sound effects"/);assert.match(html,/id="hint-button"[^>]*aria-label="Show a hint"/);assert.match(html,/id="game-tools"[^>]*aria-label="Game shortcuts"/);assert.match(html,/id="settings-tools|class="settings-tools"/);assert.doesNotMatch(gameSource,/toolsToggleButton/);assert.doesNotMatch(gameSource,/\["rain-button","fertilizer-button","market-cart-button"\]/);});
+
+
+test("cart shortcut opens the Farm Shop and no longer activates a field booster",()=>{const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8"),source=fs.readFileSync(path.join(__dirname,"../game.js"),"utf8");assert.match(html,/id="market-cart-button"[^>]*aria-label="Open Farm Shop"[^>]*title="Farm Shop"/);assert.match(html,/id="farm-shop-dialog"/);assert.match(html,/data-shop-item="rain"/);assert.match(html,/data-shop-item="fertilizer"/);assert.match(html,/data-shop-item="market"/);assert.match(source,/function showFarmShop\(\)/);assert.match(source,/function buyShopItem\(item\)/);assert.match(source,/maize-crush-coins/);assert.match(source,/harvestCoins\+=Math\.max\(1,cells\.length\*2\)/);assert.doesNotMatch(source,/market-cart-button[^\n]*useMarketCart/);});
