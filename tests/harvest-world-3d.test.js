@@ -18,6 +18,7 @@ test("3D Harvest World is a Babylon scene shared with Android", () => {
  assert.ok(backdrop.includes('id="zimbabwe-brick-house-west"')&&backdrop.includes('id="zimbabwe-brick-house-east"'),"the immediate offline backdrop must include permanent rural homes");
  assert.ok(game.includes("world.loadingStatus||\"Zimbabwe countryside · choose your next harvest\"")&&game.includes("fallback.hidden=terrainReady"),"the map must report real loading progress and keep the illustrated fallback visible until road terrain is ready");
  assert.ok(game.includes("terrainFailed=!terrainReady&&!!world.assetsReady"),"a completed but failed terrain import must keep the countryside fallback visible");
+ assert.ok(web.includes("cloneAuthoredAsset") && web.includes("settlementEastZ") && !web.includes("const settlementWest=loadAuthoredAsset"), "the rural settlement GLB must be imported once and instanced for the second location");
  assert.equal(android, web, "Android 3D runtime must match browser runtime");
  assert.equal(androidGame, game, "Android game progression must match browser progression");
  assert.equal(androidHtml, html, "Android HTML must match browser HTML");
