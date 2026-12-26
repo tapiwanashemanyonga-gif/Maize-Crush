@@ -84,7 +84,10 @@ test("optional 3D scripts download concurrently but execute in dependency order"
 test("browser visual QA records cold Harvest Trail readiness and asset transfer metrics", () => {
   const qa = read("tests/browser-visual-qa.js");
   assert.match(qa, /window\.__maizeCrushQaDocumentStart = performance\.now\(\)/);
-  assert.match(qa, /trailReadyMs: Math\.round\(performance\.now\(\) - window\.__maizeCrushQaDocumentStart\)/);
+  assert.match(qa, /pageToTrailReadyMs: Math\.round\(performance\.now\(\) - window\.__maizeCrushQaDocumentStart\)/);
+  assert.match(qa, /worldLoadMetrics: window\.HarvestWorld3D\?\.loadMetrics \|\| null/);
+  assert.match(qa, /worldLoadMetrics\.terrainReadyMs <= 0/);
+  assert.match(qa, /worldLoadMetrics\.assetsReadyMs < trailLoadMetrics\.worldLoadMetrics\.terrainReadyMs/);
   assert.match(qa, /totalTransferBytes: resources\.reduce/);
   assert.match(qa, /totalDecodedBytes: resources\.reduce/);
   assert.match(qa, /trailLoadMetrics, \.\.\.dimensions/);
