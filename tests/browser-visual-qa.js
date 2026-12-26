@@ -88,6 +88,8 @@ async function enterGameFromJourney(page, verify = false) {
     return !!world?.ready && !!world?.assetsReady && !!world?.farmsteadLoaded &&
       !!world?.terrainLoaded && !!world?.settlementLoaded;
   }, null, { timeout: 30000 });
+  const trailLoadMs=await page.evaluate(()=>Math.round(performance.now()-window.__maizeCrushNavigationStart));
+  if(!Number.isFinite(trailLoadMs)||trailLoadMs<=0)throw new Error("Harvest Trail load timing was not captured.");
   if (verify) {
     const journey = await page.evaluate(() => ({
       threeD: !!window.HarvestWorld3D?.ready,
@@ -165,7 +167,7 @@ async function enterGameFromJourney(page, verify = false) {
         radius: Math.hypot(position[0] - target[0], position[1] - target[1], position[2] - target[2])
       };
     });
-    focusCheckSummary = focusCheck;
+    focusCheckSummary = { ...focusCheck, trailLoadMs };
     const targetShift = focusCheck.cameraTarget[2] - beforeFocus.cameraTarget[2];
     const positionShift = focusCheck.cameraPosition[2] - beforeFocus.cameraPosition[2];
     if (focusCheck.activeLevel !== 3 ||
@@ -685,7 +687,7 @@ async function verifyResponsiveFit(browser, profile, viewport) {
   const mobile = profile === "short-landscape";
   const context = await browser.newContext({viewport,deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile});
   const page = await context.newPage();
-  await page.addInitScript(() => localStorage.setItem("maize-crush-tutorial-seen","true"));
+  await page.addInitScript(() => { window.__maizeCrushNavigationStart=performance.now(); localStorage.setItem("maize-crush-tutorial-seen","true"); });
   await page.goto(BASE_URL,{waitUntil:"networkidle",timeout:30000});
   await enterGameFromJourney(page, true);
   await page.waitForFunction(() => document.querySelectorAll("#game-board .crop-tile").length===64);
