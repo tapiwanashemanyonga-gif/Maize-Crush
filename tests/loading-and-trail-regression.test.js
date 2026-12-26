@@ -79,3 +79,13 @@ test("optional 3D scripts download concurrently but execute in dependency order"
   assert.ok(loader.indexOf("./vendor/babylonjs.loaders.min.js") < loader.indexOf("./harvest-world-3d.js"));
   assert.equal(read("index.html"), read("android/app/src/main/assets/index.html"));
 });
+
+
+test("browser visual QA records cold Harvest Trail readiness and asset transfer metrics", () => {
+  const qa = read("tests/browser-visual-qa.js");
+  assert.match(qa, /window\.__maizeCrushQaDocumentStart = performance\.now\(\)/);
+  assert.match(qa, /trailReadyMs: Math\.round\(performance\.now\(\) - window\.__maizeCrushQaDocumentStart\)/);
+  assert.match(qa, /totalTransferBytes: resources\.reduce/);
+  assert.match(qa, /totalDecodedBytes: resources\.reduce/);
+  assert.match(qa, /trailLoadMetrics, \.\.\.dimensions/);
+});
