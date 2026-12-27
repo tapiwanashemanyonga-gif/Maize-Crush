@@ -83,8 +83,12 @@ async function enterGameFromJourney(page, verify = false) {
     const state = await page.evaluate(() => ({mapExists:!!document.querySelector("#level-map"),mapOpen:!!document.querySelector("#level-map")?.open,tutorialOpen:!!document.querySelector("#tutorial-dialog")?.open,tutorialSeen:localStorage.getItem("maize-crush-tutorial-seen"),mapButton:!!document.querySelector("#level-map-button")}));
     throw new Error("Harvest Trail did not open automatically: " + JSON.stringify(state));
   }
-  const deferred3D = await page.evaluate(() => ({runtimeLoaded:!!window.HarvestWorld3D,loaderStarted:!!window.__harvestWorld3DLoading,buttonVisible:!!document.querySelector("#harvest-world-load") && !document.querySelector("#harvest-world-load").hidden,boardTiles:document.querySelectorAll("#game-board .crop-tile").length}));
-  if (deferred3D.runtimeLoaded || deferred3D.loaderStarted || !deferred3D.buttonVisible || deferred3D.boardTiles !== 64) throw new Error("3D runtime was not deferred or the playable board was not ready: " + JSON.stringify(deferred3D));
+  const deferred3D = await page.evaluate(() => {
+    const artwork=Array.from(document.querySelectorAll("#game-board .crop-art"));
+    const spriteUses=artwork.filter(svg=>{const use=svg.firstElementChild;const href=use?.getAttribute("href")||use?.getAttributeNS("http://www.w3.org/1999/xlink","href")||"";return use?.localName==="use"&&href.startsWith("#crop-")}).length;
+    return {runtimeLoaded:!!window.HarvestWorld3D,loaderStarted:!!window.__harvestWorld3DLoading,buttonVisible:!!document.querySelector("#harvest-world-load")&&!document.querySelector("#harvest-world-load").hidden,boardTiles:document.querySelectorAll("#game-board .crop-tile").length,cropArtwork:artwork.length,cropSpriteUses:spriteUses,duplicatedCropPaths:document.querySelectorAll("#game-board .crop-art path").length};
+  });
+  if(deferred3D.runtimeLoaded||deferred3D.loaderStarted||!deferred3D.buttonVisible||deferred3D.boardTiles!==64||deferred3D.cropArtwork!==64||deferred3D.cropSpriteUses!==64||deferred3D.duplicatedCropPaths!==0)throw new Error("3D runtime was not deferred or crop artwork was not reused as SVG sprites: "+JSON.stringify(deferred3D));
   await page.locator("#harvest-world-load").click();
   await page.waitForFunction(() => {
     const world = window.HarvestWorld3D;
@@ -749,6 +753,14 @@ async function runViewport(browser, profile, viewport) {
   });
   await page.goto(BASE_URL, { waitUntil: "networkidle", timeout: 30000 });
   const journeyVisual = await enterGameFromJourney(page, true);
+  const boardRenderProbe=await page.evaluate(()=>{
+    const button=document.querySelector("#restart-button"),durations=[];
+    for(let i=0;i<5;i++){const started=performance.now();button.click();durations.push(performance.now()-started)}
+    const tiles=Array.from(document.querySelectorAll("#game-board .crop-tile")),keys=tiles.map(tile=>Number(tile.dataset.row)+","+Number(tile.dataset.col)),sorted=keys.slice().sort((a,b)=>{const [ar,ac]=a.split(",").map(Number),[br,bc]=b.split(",").map(Number);return ar-br||ac-bc});
+    const ordered=keys.every((key,index)=>key===sorted[index]),values=durations.slice().sort((a,b)=>a-b);
+    return {restartRenderMs:durations,medianRestartRenderMs:Math.round(values[2]*100)/100,maxRestartRenderMs:Math.round(values[4]*100)/100,tileCount:tiles.length,uniqueTileCount:new Set(keys).size,rowMajorDomOrder:ordered,cropSpriteUses:document.querySelectorAll("#game-board .crop-art > use").length};
+  });
+  if(boardRenderProbe.tileCount!==64||boardRenderProbe.uniqueTileCount!==64||!boardRenderProbe.rowMajorDomOrder||boardRenderProbe.cropSpriteUses!==64)throw new Error("Board render probe found duplicate/misordered tiles or missing reusable crop sprites: "+JSON.stringify(boardRenderProbe));
   const trailLoadMetrics = await page.evaluate(() => {
     const resources = performance.getEntriesByType("resource").filter(entry =>
       /(?:babylon(?:js\.loaders)?(?:\.min)?\.js|harvest-world-[^/]+\.glb)$/i.test(new URL(entry.name).pathname)
@@ -911,7 +923,7 @@ async function runViewport(browser, profile, viewport) {
   });
 
   await context.close();
-  return { profile, journeyVisual, trailLoadMetrics, ...dimensions, mismatchRejected: true, diagonalConnection: true, keyboardConnection, scoreBefore, scoreAfter, layoutWork, longSession };
+  return { profile, journeyVisual, boardRenderProbe, trailLoadMetrics, ...dimensions, mismatchRejected: true, diagonalConnection: true, keyboardConnection, scoreBefore, scoreAfter, layoutWork, longSession };
 }
 
 
