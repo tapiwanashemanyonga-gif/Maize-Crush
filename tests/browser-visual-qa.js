@@ -83,6 +83,9 @@ async function enterGameFromJourney(page, verify = false) {
     const state = await page.evaluate(() => ({mapExists:!!document.querySelector("#level-map"),mapOpen:!!document.querySelector("#level-map")?.open,tutorialOpen:!!document.querySelector("#tutorial-dialog")?.open,tutorialSeen:localStorage.getItem("maize-crush-tutorial-seen"),mapButton:!!document.querySelector("#level-map-button")}));
     throw new Error("Harvest Trail did not open automatically: " + JSON.stringify(state));
   }
+  const deferred3D = await page.evaluate(() => ({runtimeLoaded:!!window.HarvestWorld3D,loaderStarted:!!window.__harvestWorld3DLoading,buttonVisible:!!document.querySelector("#harvest-world-load") && !document.querySelector("#harvest-world-load").hidden,boardTiles:document.querySelectorAll("#game-board .crop-tile").length}));
+  if (deferred3D.runtimeLoaded || deferred3D.loaderStarted || !deferred3D.buttonVisible || deferred3D.boardTiles !== 64) throw new Error("3D runtime was not deferred or the playable board was not ready: " + JSON.stringify(deferred3D));
+  await page.locator("#harvest-world-load").click();
   await page.waitForFunction(() => {
     const world = window.HarvestWorld3D;
     return !!world?.ready && !!world?.assetsReady && !!world?.farmsteadLoaded &&
