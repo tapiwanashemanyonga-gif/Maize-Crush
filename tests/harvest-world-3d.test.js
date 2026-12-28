@@ -22,7 +22,7 @@ test("3D Harvest World is a Babylon scene shared with Android", () => {
  assert.equal(android, web, "Android 3D runtime must match browser runtime");
  assert.equal(androidGame, game, "Android game progression must match browser progression");
  assert.equal(androidHtml, html, "Android HTML must match browser HTML");
- for (const feature of ["BABYLON.Engine", "setHardwareScalingLevel(1/renderPixelRatio)", "visibilitychange", "stopRenderLoop()", "get renderPixelRatio()", "BABYLON.ShadowGenerator", "useBlurExponentialShadowMap=!mobileDevice", "shadowGenerator.addShadowCaster(mesh,true)", "scene.shadowsEnabled=true", "get shadowsEnabled()", "level-gate-", "harvest-progress-tractor", "tractor-road-journey", "tractor-wheel-roll-", "tractorPosition", "tractorVisible", "ArcRotateCamera", "onSelectLevel", "ImportMeshAsync", "harvest-world-farmstead.glb", "harvest-world-terrain.glb", "harvest-world-settlement.glb", "terrainLoaded", "settlementLoaded", "settlementMeshCount", "terrainMeshCount", "farmsteadMeshCount", "gateCount", "settlementAnchors", "cameraPosition", "cameraTarget", "gatePositions", "settlementPositions", "settlementScreenBounds", "getSettlementScreenBounds", "getKopjeScreenBounds", "terrainAnchor", "visibleCrestSamplesBelowHeader", "BABYLON.Vector3.Project", "overrideCloneAlphaBetaRadius", "Promise.all"]) {
+ for (const feature of ["BABYLON.Engine", "setHardwareScalingLevel(1/renderPixelRatio)", "visibilitychange", "stopRenderLoop()", "get renderPixelRatio()", "BABYLON.ShadowGenerator", "shadowGenerator=mobileDevice?null:new BABYLON.ShadowGenerator(1024,sun)", "scene.shadowsEnabled=!mobileDevice", "mesh.receiveShadows=!mobileDevice", "get shadowsEnabled()", "level-gate-", "harvest-progress-tractor", "tractor-road-journey", "tractor-wheel-roll-", "tractorPosition", "tractorVisible", "ArcRotateCamera", "onSelectLevel", "ImportMeshAsync", "harvest-world-farmstead.glb", "harvest-world-terrain.glb", "harvest-world-settlement.glb", "terrainLoaded", "settlementLoaded", "settlementMeshCount", "terrainMeshCount", "farmsteadMeshCount", "gateCount", "settlementAnchors", "cameraPosition", "cameraTarget", "gatePositions", "settlementPositions", "settlementScreenBounds", "getSettlementScreenBounds", "getKopjeScreenBounds", "terrainAnchor", "visibleCrestSamplesBelowHeader", "BABYLON.Vector3.Project", "overrideCloneAlphaBetaRadius", "Promise.all"]) {
   assert.ok(web.includes(feature), "3D scene is missing " + feature);
  }
  assert.ok(html.includes('"./vendor/babylon.js"'), "Babylon engine must be referenced by the on-demand loader");
@@ -169,8 +169,8 @@ test("Harvest Trail renderer pauses off-screen and uses lower-cost mobile render
  assert.match(web,/visibilitychange",\(\)=>setRenderLoop\(trailOpen&&!document\.hidden\)/);
  assert.match(web,/antialias:!mobileDevice/);
  assert.match(web,/mobileDevice\?1:1\.5/);
- assert.match(web,/new BABYLON\.ShadowGenerator\(mobileDevice\?512:1024,sun\)/);
- assert.match(web,/useBlurExponentialShadowMap=!mobileDevice/);
+ assert.match(web,/shadowGenerator=mobileDevice\?null:new BABYLON\.ShadowGenerator\(1024,sun\)/);\n assert.match(web,/scene\.shadowsEnabled=!mobileDevice/);\n assert.match(web,/mesh\.receiveShadows=!mobileDevice/);
+ assert.match(web,/shadowGenerator\.useBlurExponentialShadowMap=true/);\n assert.doesNotMatch(web,/shadowGenerator=mobileDevice\?new BABYLON\.ShadowGenerator/,"mobile devices must not allocate a shadow map");
  assert.doesNotMatch(web,/onBeforeRenderObservable\.add/);
  assert.match(game,/map\.addEventListener\("close",\(\)=>\{if\(window\.HarvestWorld3D\)window\.HarvestWorld3D\.pause\(\)\}\)/);
  assert.match(game,/window\.HarvestWorld3D\.resume\(\)/);
