@@ -12,7 +12,7 @@ const terrainHeight=(x,z)=>1.1*Math.sin(z*.035+x*.018)+.65*Math.cos(x*.055-z*.02
 function mat(name,color,roughness){
  const m=new BABYLON.StandardMaterial(name,scene);m.diffuseColor=BABYLON.Color3.FromHexString(color);m.specularColor=new BABYLON.Color3(.12,.12,.12);m.roughness=roughness||.9;return m;
 }
-function castShadow(mesh){mesh.receiveShadows=true;if(shadowGenerator)shadowGenerator.addShadowCaster(mesh,true);return mesh;}
+function castShadow(mesh){mesh.receiveShadows=!mobileDevice;if(shadowGenerator)shadowGenerator.addShadowCaster(mesh,true);return mesh;}
 function box(name,pos,size,material,rotationY,rotationZ){
  const m=BABYLON.MeshBuilder.CreateBox(name,{width:size[0],height:size[1],depth:size[2]},scene);m.position.copyFrom(pos);m.material=material;if(rotationY)m.rotation.y=rotationY;if(rotationZ)m.rotation.z=rotationZ;return castShadow(m);
 }
@@ -73,10 +73,10 @@ function moveTractor(position,animate){
 function buildWorld(startLevel){
  assetsReady=false;farmsteadLoaded=false;terrainLoaded=false;settlementLoaded=false;assetLoadMetrics=[];worldLoadStartedAt=performance.now();terrainReadyMs=0;assetsReadyMs=0;farmsteadMeshCount=0;terrainMeshCount=0;settlementMeshCount=0;settlementAnchors=[];terrainAnchor=null;
  pageStart=Math.floor((Math.max(1,Number(startLevel)||1)-1)/4)*4+1;
- scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(0,0,0,0);scene.shadowsEnabled=true;scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogColor=new BABYLON.Color3(.48,.76,.91);scene.fogDensity=.0011;
+ scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(0,0,0,0);scene.shadowsEnabled=!mobileDevice;scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogColor=new BABYLON.Color3(.48,.76,.91);scene.fogDensity=.0011;
  const hemi=new BABYLON.HemisphericLight("sky-light",new BABYLON.Vector3(0,1,0),scene);hemi.intensity=.68;hemi.groundColor=new BABYLON.Color3(.30,.24,.16);
  const sun=new BABYLON.DirectionalLight("sunlight",new BABYLON.Vector3(-.55,-1,.35),scene);sun.position=new BABYLON.Vector3(30,55,-20);sun.intensity=1.18;sun.shadowMinZ=1;sun.shadowMaxZ=180;
- shadowGenerator=new BABYLON.ShadowGenerator(mobileDevice?512:1024,sun);shadowGenerator.useBlurExponentialShadowMap=!mobileDevice;shadowGenerator.blurKernel=mobileDevice?8:18;shadowGenerator.setDarkness(.30);shadowGenerator.bias=.0005;shadowGenerator.normalBias=.025;shadowGenerator.transparencyShadow=!mobileDevice;
+ shadowGenerator=mobileDevice?null:new BABYLON.ShadowGenerator(1024,sun);if(shadowGenerator){shadowGenerator.useBlurExponentialShadowMap=true;shadowGenerator.blurKernel=18;shadowGenerator.setDarkness(.30);shadowGenerator.bias=.0005;shadowGenerator.normalBias=.025;shadowGenerator.transparencyShadow=true;}
  // Load the authored Blender landscape and farmstead as local GLB assets.
  // Procedural roadside placeholders are deliberately no longer the primary scenery.
  const loadAuthoredAsset=(filename,anchorName,position,scale,rotationY=0)=>{
@@ -85,7 +85,7 @@ function buildWorld(startLevel){
    const anchor=new BABYLON.TransformNode(anchorName,scene);
    anchor.position.copyFrom(position);anchor.scaling.setAll(scale);anchor.rotation.y=rotationY;
    const geometryMeshes=result.meshes.filter(mesh=>mesh.name!=="__root__"&&typeof mesh.getTotalVertices==="function"&&mesh.getTotalVertices()>0);
-   geometryMeshes.forEach(mesh=>{mesh.parent=anchor;mesh.receiveShadows=true;if(!anchorName.includes("zimbabwe-terrain"))shadowGenerator.addShadowCaster(mesh,true)});
+   geometryMeshes.forEach(mesh=>{mesh.parent=anchor;mesh.receiveShadows=!mobileDevice;if(shadowGenerator&&!anchorName.includes("zimbabwe-terrain"))shadowGenerator.addShadowCaster(mesh,true)});
    const geometryCount=geometryMeshes.length;
    assetLoadMetrics.push({asset:filename,durationMs:Math.round(performance.now()-startedAt),success:true,meshCount:geometryCount});
    if(anchorName.includes("zimbabwe-terrain")){terrainMeshCount=geometryCount;terrainAnchor=anchor;}
@@ -100,7 +100,7 @@ function buildWorld(startLevel){
   anchor.position.copyFrom(position);anchor.scaling.setAll(scale);anchor.rotation.y=rotationY;
   const clones=sourceMeshes.map(mesh=>{
    const clone=mesh.clone(mesh.name+"-instance",anchor,true);
-   clone.parent=anchor;clone.receiveShadows=true;shadowGenerator.addShadowCaster(clone,true);
+   clone.parent=anchor;clone.receiveShadows=!mobileDevice;if(shadowGenerator)shadowGenerator.addShadowCaster(clone,true);
    return clone;
   });
   settlementMeshCount+=clones.length;settlementAnchors.push({anchor,meshes:clones});
