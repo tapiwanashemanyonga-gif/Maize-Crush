@@ -19,8 +19,33 @@ function specialClearCells(board,cells){if(!Array.isArray(board)||!Array.isArray
 function fertilizerCells(board){if(!Array.isArray(board)||!board.length)return[];const counts=new Map();for(let r=0;r<board.length;r++)for(let c=0;c<(board[r]||[]).length;c++){if(!isPlayableCell(board,r,c))continue;const crop=board[r][c];counts.set(crop,(counts.get(crop)||0)+1)}if(!counts.size)return[];let chosen,highest=-1;for(const[crop,count]of counts){if(count>highest){chosen=crop;highest=count}}return board.flatMap((row,r)=>row.flatMap((crop,c)=>crop!==null&&crop===chosen?[{r,c}]:[]))}
 function rainShowerCells(board){if(!Array.isArray(board)||!board.length||!board[0]?.length)return[];const counts=new Map();for(let r=0;r<board.length;r++)for(let c=0;c<(board[r]||[]).length;c++)if(isPlayableCell(board,r,c))counts.set(board[r][c],(counts.get(board[r][c])||0)+1);let crop,highest=-1;for(const[k,v]of counts)if(v>highest){crop=k;highest=v}let anchor=null;for(let r=0;r<board.length&&!anchor;r++)for(let c=0;c<board[r].length;c++)if(isPlayableCell(board,r,c)&&board[r][c]===crop){anchor={r,c};break}if(!anchor)return[];const top=Math.max(0,Math.min(board.length-3,anchor.r-1)),left=Math.max(0,Math.min(board[0].length-3,anchor.c-1)),cells=[];for(let r=top;r<Math.min(board.length,top+3);r++)for(let c=left;c<Math.min(board[r].length,left+3);c++)if(isPlayableCell(board,r,c))cells.push({r,c});return cells}
 function marketCartCells(board){if(!Array.isArray(board)||!board.length||!Array.isArray(board[0])||!board[0].length)return[];const counts=new Map();for(let r=0;r<board.length;r++)for(let c=0;c<(board[r]||[]).length;c++)if(isPlayableCell(board,r,c))counts.set(board[r][c],(counts.get(board[r][c])||0)+1);let crop,highest=-1;for(const[k,v]of counts)if(v>highest){crop=k;highest=v}let anchor=null;for(let r=0;r<board.length&&!anchor;r++)for(let c=0;c<(board[r]||[]).length;c++)if(isPlayableCell(board,r,c)&&board[r][c]===crop){anchor={r,c};break}if(!anchor)return[];const cells=new Map();for(let c=0;c<board[anchor.r].length;c++)if(isPlayableCell(board,anchor.r,c))cells.set(anchor.r+","+c,{r:anchor.r,c});for(let r=0;r<board.length;r++)if(isPlayableCell(board,r,anchor.c))cells.set(r+","+anchor.c,{r,c:anchor.c});return Array.from(cells.values())}
-function findHintChain(board){if(!Array.isArray(board)||!board.length)return[];const rows=board.length,seen=new Set();for(let r=0;r<rows;r++)for(let c=0;c<(board[r]||[]).length;c++){const key=r+","+c;if(seen.has(key))continue;if(!isPlayableCell(board,r,c))continue;const crop=board[r][c],stack=[{r,c}],group=[];seen.add(key);while(stack.length){const cell=stack.pop();group.push(cell);for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;const nr=cell.r+dr,nc=cell.c+dc,nk=nr+","+nc;if(isPlayableCell(board,nr,nc)&&!seen.has(nk)&&board[nr][nc]===crop){seen.add(nk);stack.push({r:nr,c:nc})}}}if(group.length>=MIN_CHAIN)return group}return[]}
-function hasAvailableChain(board){return findHintChain(board).length>=MIN_CHAIN}
+function findHintChain(board){
+ if(!Array.isArray(board)||!board.length)return[];
+ const seen=new Set(),directions=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+ const farthest=(start,tree)=>{
+  const queue=[start],parents=new Map([[start,null]]);let last=start;
+  for(let i=0;i<queue.length;i++){const key=queue[i];last=key;for(const next of tree.get(key)||[])if(!parents.has(next)){parents.set(next,key);queue.push(next)}}
+  return{cell:last,parents};
+ };
+ for(let r=0;r<board.length;r++)for(let c=0;c<(board[r]||[]).length;c++){
+  const start=r+","+c;if(seen.has(start)||!isPlayableCell(board,r,c))continue;
+  const crop=board[r][c],queue=[start],cells=new Map([[start,{r,c}]]),tree=new Map([[start,[]]]);seen.add(start);
+  for(let i=0;i<queue.length;i++){
+   const key=queue[i],cell=cells.get(key);
+   for(const[dr,dc]of directions){
+    const nr=cell.r+dr,nc=cell.c+dc,next=nr+","+nc;
+    if(!isPlayableCell(board,nr,nc)||board[nr][nc]!==crop)continue;
+    if(!seen.has(next)){seen.add(next);cells.set(next,{r:nr,c:nc});queue.push(next);tree.set(next,[]);tree.get(key).push(next);tree.get(next).push(key)}
+   }
+  }
+  if(cells.size<MIN_CHAIN)continue;
+  const endpoint=farthest(start,tree).cell,diameter=farthest(endpoint,tree),path=[];
+  for(let key=diameter.cell;key!==null;key=diameter.parents.get(key))path.push(cells.get(key));
+  path.reverse();if(isValidChain(board,path,MIN_CHAIN))return path;
+ }
+ return[];
+}
+function hasAvailableChain(board){const chain=findHintChain(board);return isValidChain(board,chain,MIN_CHAIN)}
 function dailyChallengeForDate(date){const key=String(date||"1970-01-01");let hash=0;for(let i=0;i<key.length;i++)hash=(hash*31+key.charCodeAt(i))>>>0;return{date:key,goal:700+(hash%5)*100,moves:18+(hash%5)}}
 function normalizeCropJournal(input){const out={};for(const crop of CROPS){const n=input&&typeof input==="object"&&!Array.isArray(input)?Number(input[crop.id]):0;out[crop.id]=Number.isFinite(n)?Math.max(0,Math.min(1e9,Math.floor(n))):0}return out}
 function recordCropJournal(existing,board,cells){const out=normalizeCropJournal(existing),seen=new Set();if(!Array.isArray(board)||!Array.isArray(cells))return out;for(const cell of cells){if(!cell||!Number.isInteger(cell.r)||!Number.isInteger(cell.c)||cell.r<0||cell.c<0||!Array.isArray(board[cell.r])||cell.c>=board[cell.r].length)continue;const key=cell.r+","+cell.c;if(seen.has(key))continue;seen.add(key);const crop=CROPS[board[cell.r][cell.c]];if(crop)out[crop.id]=Math.min(1e9,out[crop.id]+1)}return out}
@@ -128,7 +153,37 @@ function seededRandom(seed){let s=(Number(seed)>>>0)||1;return()=>{s=(s*1664525+
 function countCrops(b){const out=Array(CROPS.length).fill(0);if(Array.isArray(b))b.forEach(row=>Array.isArray(row)&&row.forEach(x=>{if(Number.isInteger(x)&&x>=0&&x<CROPS.length)out[x]++}));return out}
 function boardSummary(b){const counts=countCrops(b);return{total:counts.reduce((a,x)=>a+x,0),counts,distinct:counts.filter(Boolean).length,mostCommon:counts.indexOf(Math.max(0,...counts)),mostCommonCount:Math.max(0,...counts)}}
 function hasLineMatches(b){return findMatches(b).length>0}
-function makePlayableBoard(random,shape){const dimensions=normalizeBoardShape(shape);for(let i=0;i<60;i++){const b=makeBoard(random,dimensions);if(!hasLineMatches(b)&&hasAvailableChain(b))return b}const b=makeBoard(random,dimensions);for(let r=0;r<dimensions.rows;r++)for(let c=0;c<dimensions.cols;c++){if(!isPlayableCell(b,r,c))continue;for(const[dr,dc]of [[1,1],[1,0],[0,1],[1,-1]]){const cells=[{r,c},{r:r+dr,c:c+dc},{r:r+2*dr,c:c+2*dc}];if(!cells.every(cell=>isPlayableCell(b,cell.r,cell.c)))continue;const before=cells.map(cell=>b[cell.r][cell.c]);for(let crop=0;crop<CROPS.length;crop++){cells.forEach(cell=>b[cell.r][cell.c]=crop);if(!hasLineMatches(b)&&hasAvailableChain(b))return b}cells.forEach((cell,i)=>b[cell.r][cell.c]=before[i])}}return b}
+function makePlayableBoard(random,shape){
+ const dimensions=normalizeBoardShape(shape),directions=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+ for(let attempt=0;attempt<60;attempt++){const board=makeBoard(random,dimensions);if(!hasLineMatches(board)&&hasAvailableChain(board))return board}
+ const board=makeBoard(random,dimensions),paths=[];
+ for(let r=0;r<dimensions.rows;r++)for(let c=0;c<dimensions.cols;c++){
+  if(!isPlayableCell(board,r,c))continue;
+  for(const[dr1,dc1]of directions){
+   const middle={r:r+dr1,c:c+dc1};if(!isPlayableCell(board,middle.r,middle.c))continue;
+   for(const[dr2,dc2]of directions){
+    if(dr1*dc2===dc1*dr2)continue;
+    const end={r:middle.r+dr2,c:middle.c+dc2};if(isPlayableCell(board,end.r,end.c))paths.push([{r,c},middle,end]);
+   }
+  }
+ }
+ for(const cells of paths){
+  const before=cells.map(cell=>board[cell.r][cell.c]);
+  for(let crop=0;crop<CROPS.length;crop++){for(const cell of cells)board[cell.r][cell.c]=crop;if(!hasLineMatches(board)&&isValidChain(board,cells,MIN_CHAIN))return board}
+  cells.forEach((cell,index)=>board[cell.r][cell.c]=before[index]);
+ }
+ // Last-resort safety for unusual custom masks: preserve a real connection even if no match-free L path exists.
+ for(let r=0;r<dimensions.rows;r++)for(let c=0;c<dimensions.cols;c++){
+  if(!isPlayableCell(board,r,c))continue;
+  for(const[dr,dc]of directions){
+   const cells=[{r,c},{r:r+dr,c:c+dc},{r:r+2*dr,c:c+2*dc}];
+   if(!cells.every(cell=>isPlayableCell(board,cell.r,cell.c)))continue;
+   const crop=board[r][c];cells.forEach(cell=>board[cell.r][cell.c]=crop);
+   if(isValidChain(board,cells,MIN_CHAIN))return board;
+  }
+ }
+ return board;
+}
 function bombLayoutForLevel(level,shape){const n=Math.max(1,Math.floor(Number(level)||1));if(n<9||(n-9)%3!==0)return[];const dimensions=normalizeBoardShape(shape),cells=[];for(let r=0;r<dimensions.rows;r++)for(let c=0;c<dimensions.cols;c++)if(!dimensions.mask||dimensions.mask[r][c]==="#")cells.push({r,c});if(!cells.length)return[];const count=Math.min(3,1+Math.floor((n-9)/24)),start=(n*17)%cells.length,out=[];for(let i=0;i<count;i++){const cell=cells[(start+i*Math.max(1,Math.floor(cells.length/count)))%cells.length];out.push({id:"bomb-"+n+"-"+i,r:cell.r,c:cell.c,countdown:n>=45?3:4})}return out}
 function placeBombsOnBoard(bombs,board){const chain=findHintChain(board);if(!Array.isArray(bombs)||!bombs.length||!chain.length)return[];const used=new Set(),targets=chain.slice().sort((a,b)=>a.r-b.r||a.c-b.c);return bombs.map((bomb,index)=>{const cell=targets.find(item=>!used.has(item.r+","+item.c))||targets[index%targets.length];used.add(cell.r+","+cell.c);return{...bomb,r:cell.r,c:cell.c}})}
 function normalizeBombs(input,board,level){if(!Array.isArray(input)||input.length>3||!validateBoard(board))return[];const out=[],used=new Set();for(const item of input){if(!item||typeof item.id!=="string"||item.id.length>64||!Number.isInteger(item.r)||!Number.isInteger(item.c)||!isPlayableCell(board,item.r,item.c)||!Number.isInteger(item.countdown)||item.countdown<1||item.countdown>4||used.has(item.r+","+item.c))continue;used.add(item.r+","+item.c);out.push({id:item.id,r:item.r,c:item.c,countdown:item.countdown})}return out}
