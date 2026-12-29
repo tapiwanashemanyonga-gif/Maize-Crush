@@ -132,7 +132,7 @@ test("short landscape screens enter focus mode and use a side-by-side crop board
 
 test("each farm booster reports success to the booster-strategy primary objective",()=>{const source=fs.readFileSync(path.join(__dirname,"..","game.js"),"utf8");for(const name of ["useFertilizer","useRainShower","useMarketCart"]){const start=source.indexOf("function "+name+"(");assert.ok(start>=0,"missing booster handler "+name);const end=source.indexOf("\nfunction ",start+10);const handler=source.slice(start,end<0?source.length:end);assert.match(handler,/recordObjectiveEvent\("booster",1\)/,name+" must advance booster objective progress");assert.ok(handler.indexOf("recordObjectiveEvent(\"booster\",1)")>handler.indexOf("function "+name+"("),name+" should record a successful booster use");}});
 
-test("first-run tutorial explains the connect mechanic, booster objective, and appears only until marked seen",()=>{const root=path.join(__dirname,".."),source=fs.readFileSync(path.join(root,"game.js"),"utf8"),html=fs.readFileSync(path.join(root,"index.html"),"utf8"),androidHtml=fs.readFileSync(path.join(root,"android/app/src/main/assets/index.html"),"utf8");assert.doesNotMatch(source,/if\(!readPreference\("maize-crush-tutorial-seen",false\)\)window\.setTimeout\(showTutorial,500\)/,"tutorial must not interrupt the first playable screen");assert.match(source,/function showTutorial\(\)\{const d=\$\("tutorial-dialog"\);if\(d&&d\.showModal\)d\.showModal\(\);writePreference\("maize-crush-tutorial-seen",true\)\}/);assert.match(html,/Connect crops; do not swap them\./);assert.match(html,/using a farm booster strategically/);assert.equal(html,androidHtml,"browser and Android tutorial copy must stay identical")});
+test("first-run tutorial explains the connect mechanic, booster objective, and appears only until marked seen",()=>{const root=path.join(__dirname,".."),source=fs.readFileSync(path.join(root,"game.js"),"utf8"),html=fs.readFileSync(path.join(root,"index.html"),"utf8"),androidHtml=fs.readFileSync(path.join(root,"android/app/src/main/assets/index.html"),"utf8");assert.doesNotMatch(source,/if\(!readPreference\("maize-crush-tutorial-seen",false\)\)window\.setTimeout\(showTutorial,500\)/,"tutorial must not interrupt the first playable screen");assert.match(source,/function showTutorial\(\)\{const d=\$\("tutorial-dialog"\);if\(d&&d\.showModal\)d\.showModal\(\);writePreference\("maize-crush-tutorial-seen",true\)\}/);assert.match(html,/Connect crops; do not swap them\./);assert.match(html,/using a farm booster strategically/);assert.match(html,/marked crop bombs appear on selected fields/);assert.match(html,/countdown reaches zero to defuse it/);const styles=fs.readFileSync(path.join(root,"styles.css"),"utf8"),androidStyles=fs.readFileSync(path.join(root,"android/app/src/main/assets/styles.css"),"utf8");assert.match(source,/bomb-countdown-urgent.*bomb\.countdown<=2/);assert.match(styles,/bomb-tile\.bomb-urgent/);assert.match(styles,/bomb-countdown-marker\.bomb-countdown-urgent/);assert.equal(source,fs.readFileSync(path.join(root,"android/app/src/main/assets/game.js"),"utf8"));assert.equal(styles,androidStyles);assert.equal(html,androidHtml,"browser and Android tutorial copy must stay identical")});
 
 test("default crop field scales up on tablets and desktop while staying responsive on phones",()=>{const root=path.join(__dirname,".."),css=fs.readFileSync(path.join(root,"styles.css"),"utf8"),androidCss=fs.readFileSync(path.join(root,"android/app/src/main/assets/styles.css"),"utf8");assert.equal(css,androidCss,"browser and Android board layout must stay identical");assert.ok(css.includes("@media(min-width:760px){.game-panel{max-width:1040px}.game-board{width:min(100%,92vw,900px);max-width:900px}"),"large-screen game panel and crop board should use more available space");assert.ok(css.includes("@media(max-width:759px){.game-board{width:min(100%,92vw,900px);max-width:900px}"),"phone board must remain fluid");assert.match(css,/@media\(prefers-reduced-motion:reduce\)/)});
 
@@ -181,8 +181,11 @@ test("Android release candidate enables KVM before launching the signed game APK
 test("Android WebView drag sampling resolves tile coordinates and includes the pointer-up endpoint", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "game.js"), "utf8");
   assert.ok(source.includes("function locateTileAtPoint(x,y)"));
-  assert.ok(source.includes('pointermove",e=>{if(pointerDown&&activePointerId===e.pointerId)extendPath(locateTileAtPoint(e.clientX,e.clientY)'));
-  assert.ok(source.includes('pointerup",e=>{if(activePointerId!==e.pointerId)return;extendPath(locateTileAtPoint(e.clientX,e.clientY)'));
+  assert.ok(source.includes("pendingPointerEvent={pointerId:e.pointerId,x:e.clientX,y:e.clientY}"), "pointer moves must retain the latest coordinates for frame-coalesced sampling");
+  assert.ok(source.includes("window.requestAnimationFrame(()=>{pointerMoveFrame=0;const point=pendingPointerEvent;pendingPointerEvent=null;"), "drag sampling must be coalesced to one animation frame");
+  assert.ok(source.includes("extendPath(locateTileAtPoint(point.x,point.y))"), "the sampled pointer position must resolve to a crop tile");
+  assert.ok(source.includes('boardEl.addEventListener("pointerup",e=>{if(activePointerId!==e.pointerId)return;if(pointerMoveFrame){'), "pointer-up must flush and cancel any queued drag sample");
+  assert.ok(source.includes("pendingPointerEvent=null;extendPath(locateTileAtPoint(e.clientX,e.clientY));activePointerId=null;releasePath()"), "pointer-up must include its final coordinates before releasing the path");
 });
 
 test("undo persists the restored stable round checkpoint", () => {
@@ -351,3 +354,55 @@ test("keyboard navigation skips inactive cells without wrapping or allowing a pa
 
 
 test("game controls use icon-only labels, stay on the main field and keep secondary tools in settings",()=>{const root=path.join(__dirname,".."),html=fs.readFileSync(path.join(root,"index.html"),"utf8"),gameSource=fs.readFileSync(path.join(root,"game.js"),"utf8");assert.doesNotMatch(html,/id="tools-toggle-button"/);assert.match(html,/id="sound-toggle"[^>]*title="Sound effects"/);assert.match(html,/id="hint-button"[^>]*aria-label="Show a hint"/);assert.match(html,/id="game-tools"[^>]*aria-label="Game shortcuts"/);assert.match(html,/id="settings-tools|class="settings-tools"/);assert.doesNotMatch(gameSource,/toolsToggleButton/);assert.doesNotMatch(gameSource,/\["rain-button","fertilizer-button","market-cart-button"\]/);});
+
+
+test("cart shortcut opens the Farm Shop and no longer activates a field booster",()=>{const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8"),source=fs.readFileSync(path.join(__dirname,"../game.js"),"utf8");assert.match(html,/id="market-cart-button"[^>]*aria-label="Open Farm Shop"[^>]*title="Farm Shop"/);assert.match(html,/id="farm-shop-dialog"/);assert.match(html,/data-shop-item="rain"/);assert.match(html,/data-shop-item="fertilizer"/);assert.match(html,/data-shop-item="market"/);assert.match(source,/function showFarmShop\(\)/);assert.match(source,/function buyShopItem\(item\)/);assert.match(source,/maize-crush-coins/);assert.match(source,/harvestCoins\+=Math\.max\(1,cells\.length\*2\)/);assert.doesNotMatch(source,/market-cart-button[^\n]*useMarketCart/);});
+
+
+test("timed crop bombs appear on selected endless levels and can be defused before their countdown expires",()=>{const {bombLayoutForLevel,advanceBombs,boardShapeForLevel}=game;assert.deepEqual(bombLayoutForLevel(8,boardShapeForLevel(8)),[]);const bombs=bombLayoutForLevel(9,boardShapeForLevel(9));assert.equal(bombs.length,1);assert.equal(bombs[0].countdown,4);const tick=advanceBombs(bombs,[]);assert.equal(tick.bombs[0].countdown,3);assert.equal(tick.expired,false);const defused=advanceBombs(tick.bombs,[{r:tick.bombs[0].r,c:tick.bombs[0].c}]);assert.equal(defused.bombs.length,0);assert.equal(defused.defused.length,1);assert.equal(defused.expired,false);const expired=advanceBombs([{id:"x",r:0,c:0,countdown:1}],[]);assert.equal(expired.expired,true);assert.equal(bombLayoutForLevel(33,boardShapeForLevel(33)).length,2);});
+
+
+test("bomb placement marks a crop inside a reachable matching chain and round checkpoints safely restore bomb state",()=>{const shape=game.boardShapeForLevel(9),board=game.makeSeededBoard(991,shape),placed=game.placeBombsOnBoard(game.bombLayoutForLevel(9,shape),board);assert.equal(placed.length,1);const bomb=placed[0],chain=game.findHintChain(board);assert.ok(chain.some(cell=>cell.r===bomb.r&&cell.c===bomb.c));assert.ok(game.isPlayableCell(board,bomb.r,bomb.c));const saved=game.normalizeRoundCheckpoint({board,level:9,score:200,moves:7,bombs:placed,bombFailed:false});assert.deepEqual(saved.bombs,placed);assert.equal(saved.bombFailed,false);const invalid=game.normalizeRoundCheckpoint({board,level:9,score:200,moves:7,bombs:[{id:"bad",r:99,c:99,countdown:4}]});assert.deepEqual(invalid.bombs,[]);const expired=game.normalizeRoundCheckpoint({board,level:9,score:200,moves:7,bombs:placed.map(b=>({...b,countdown:0}))});assert.deepEqual(expired.bombs,[])});
+
+test("bomb state is included in undo snapshots, stable checkpoints and Android mirror",()=>{const root=path.join(__dirname,".."),source=fs.readFileSync(path.join(root,"game.js"),"utf8"),android=fs.readFileSync(path.join(root,"android/app/src/main/assets/game.js"),"utf8");assert.match(source,/bombs:normalizeBombs\(input\.bombs,input\.board,level\)/);assert.match(source,/bombs,bombFailed\}\)\)/);assert.match(source,/bombs:bombs\.map\(bomb=>\(\{\.\.\.bomb\}\)\),bombFailed/);assert.match(source,/bombs=G\.normalizeBombs\(s\.bombs,board,level\)/);assert.equal(source,android)});
+
+test("harvest cascade persistence and objective HUD work are deferred until the turn settles",()=>{
+  const root=path.join(__dirname,".."),source=fs.readFileSync(path.join(root,"game.js"),"utf8"),android=fs.readFileSync(path.join(root,"android/app/src/main/assets/game.js"),"utf8");
+  assert.equal(source,android,"browser and Android gameplay runtime must stay byte-identical");
+  const update=source.slice(source.indexOf("function updateStats()"),source.indexOf("function clearCells("));
+  const clear=source.slice(source.indexOf("function clearCells("),source.indexOf("function advanceBombTurn("));
+  const mission=source.slice(source.indexOf("function recordMissionEvent("),source.indexOf("function recordObjectiveEvent("));
+  assert.doesNotMatch(update,/offsetWidth/,"objective animation must not force synchronous layout");
+  assert.match(update,/requestAnimationFrame\(\(\)=>\{if\(card\.isConnected\)/,"objective animation restart must be deferred to a frame");
+  assert.doesNotMatch(clear,/saveStats\(|saveCropJournal\(|saveProgress\(|saveLevelBest\(|updateStats\(/,"cascade iterations must not persist stats or refresh the HUD");
+  assert.match(source,/function persistHarvestTurn\(\)\{saveCropJournal\(\);saveStats\(\);saveProgress\(\);saveLevelBest\(\)\}/);
+  assert.match(clear,/evaluateState\(\);persistHarvestTurn\(\)/,"persistence must run once after the cascade sequence");
+  assert.doesNotMatch(mission,/saveStats\(|saveProgress\(|saveLevelBest\(/,"mission bonus scoring must defer persistence to turn completion");
+});
+
+test("hint finder returns a genuinely continuous, non-repeating path through a branching crop group",()=>{
+ const board=Array.from({length:8},(_,r)=>Array.from({length:8},(_,c)=>(r*2+c*3)%6));
+ for(const cell of [{r:1,c:1},{r:0,c:0},{r:0,c:2},{r:2,c:0},{r:2,c:2}])board[cell.r][cell.c]=0;
+ const hint=game.findHintChain(board);
+ assert.ok(game.isValidChain(board,hint),"every consecutive hinted crop must be adjacent and unique");
+ assert.ok(hint.length>=3);
+ assert.equal(game.hasAvailableChain(board),true);
+});
+test("playability detection agrees with the actual valid hint path on masked and rectangular fields",()=>{
+ for(const level of [4,5,6,7,8,9,10,11,12,13,14,15]){
+  const board=game.makeSeededBoard(level*7919,game.boardShapeForLevel(level)),hint=game.findHintChain(board);
+  assert.equal(game.hasAvailableChain(board),game.isValidChain(board,hint,game.MIN_CHAIN));
+  assert.ok(game.isValidChain(board,hint,game.MIN_CHAIN),"level "+level+" must expose a followable connection");
+  assert.equal(game.hasLineMatches(board),false);
+ }
+});
+test("playable-board fallback always returns a real connection for irregular and rectangular masks",()=>{
+ const shapes=[game.boardShapeForLevel(10),game.boardShapeForLevel(11),game.boardShapeForLevel(12),{rows:7,cols:8},{rows:8,cols:6}];
+ for(const shape of shapes){
+  let seed=123;const random=()=>{seed=(seed*1103515245+12345)>>>0;return seed/4294967296};
+  const board=game.makePlayableBoard(random,shape),hint=game.findHintChain(board);
+  assert.ok(game.isValidChain(board,hint,game.MIN_CHAIN));
+  assert.equal(game.hasAvailableChain(board),true);
+  assert.equal(game.hasLineMatches(board),false);
+ }
+});

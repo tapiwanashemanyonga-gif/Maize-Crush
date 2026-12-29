@@ -24,7 +24,9 @@ test("harvest clear and refill animations stay in sync across browser and Androi
   assert.match(browserCss,/@media\(prefers-reduced-motion:reduce\)\{\s*\*,\*::before,\*::after\{scroll-behavior:auto!important;animation-duration:\.01ms!important;animation-iteration-count:1!important;transition-duration:\.01ms!important\}\s*\}/);
   assert.ok(browserGame.includes("const previousTiles=new Map(tileElements)"), "board rendering must reuse existing crop DOM nodes");
   assert.ok(!browserGame.includes("renderedPathKeys.clear()"), "incremental refills must preserve path-diff state so old highlights are cleared correctly");
-  assert.ok(browserGame.includes("boardEl.insertBefore(tile,next||null)"), "new crops must be inserted without rebuilding the board");
+  assert.ok(browserGame.includes("boardEl.insertBefore(tile,insertionCursor)"), "new crops must be inserted in row order without repeated board-wide searches");
+  assert.ok(browserGame.includes("const tile=tileElements.get(cellKey(x));"), "clear animations must use the existing tile cache");
+  assert.ok(!browserGame.includes('Array.from(boardEl.querySelectorAll(".crop-tile")).find'), "rendering must not scan the whole board for every inserted tile");
   assert.ok(!browserGame.includes('boardEl.innerHTML=""'), "harvests must not blank and recreate the whole board");
   assert.ok(!browserGame.includes('tile.style.setProperty("--harvest-delay"'), "all matched crops should clear together without a staggered flash");
   assert.ok(!browserCss.includes(".crop-tile.tile-arrive{animation:crop-arrive"), "refills must not replay a board-wide entrance animation");
@@ -37,7 +39,7 @@ test("harvest clear and refill animations stay in sync across browser and Androi
     assert.ok(browserCss.includes(".crop-tile."+effect+"-clearing.harvest-impact::after"));
   }
   assert.ok(browserCss.includes(".crop-tile.harvest-impact::before{display:none;animation:none!important}"));
-  assert.ok(browserGame.includes("lastObjectiveProgressKey=null;"));
+  assert.match(browserGame,/lastObjectiveProgressKey=null(?:,|;)/, "objective progress animation state must start uninitialized");
   assert.ok(browserGame.includes("objective-progress-pop"));
   assert.ok(browserGame.includes("objectiveProgressKey!==lastObjectiveProgressKey"));
   assert.ok(browserCss.includes(".objective-card.objective-progress-pop"));
