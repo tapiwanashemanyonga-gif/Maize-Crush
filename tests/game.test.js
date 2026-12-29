@@ -379,3 +379,30 @@ test("harvest cascade persistence and objective HUD work are deferred until the 
   assert.match(clear,/evaluateState\(\);persistHarvestTurn\(\)/,"persistence must run once after the cascade sequence");
   assert.doesNotMatch(mission,/saveStats\(|saveProgress\(|saveLevelBest\(/,"mission bonus scoring must defer persistence to turn completion");
 });
+
+test("hint finder returns a genuinely continuous, non-repeating path through a branching crop group",()=>{
+ const board=Array.from({length:8},(_,r)=>Array.from({length:8},(_,c)=>(r*2+c*3)%6));
+ for(const cell of [{r:1,c:1},{r:0,c:0},{r:0,c:2},{r:2,c:0},{r:2,c:2}])board[cell.r][cell.c]=0;
+ const hint=game.findHintChain(board);
+ assert.ok(game.isValidChain(board,hint),"every consecutive hinted crop must be adjacent and unique");
+ assert.ok(hint.length>=3);
+ assert.equal(game.hasAvailableChain(board),true);
+});
+test("playability detection agrees with the actual valid hint path on masked and rectangular fields",()=>{
+ for(const level of [4,5,6,7,8,9,10,11,12,13,14,15]){
+  const board=game.makeSeededBoard(level*7919,game.boardShapeForLevel(level)),hint=game.findHintChain(board);
+  assert.equal(game.hasAvailableChain(board),game.isValidChain(board,hint,game.MIN_CHAIN));
+  assert.ok(game.isValidChain(board,hint,game.MIN_CHAIN),"level "+level+" must expose a followable connection");
+  assert.equal(game.hasLineMatches(board),false);
+ }
+});
+test("playable-board fallback always returns a real connection for irregular and rectangular masks",()=>{
+ const shapes=[game.boardShapeForLevel(10),game.boardShapeForLevel(11),game.boardShapeForLevel(12),{rows:7,cols:8},{rows:8,cols:6}];
+ for(const shape of shapes){
+  let seed=123;const random=()=>{seed=(seed*1103515245+12345)>>>0;return seed/4294967296};
+  const board=game.makePlayableBoard(random,shape),hint=game.findHintChain(board);
+  assert.ok(game.isValidChain(board,hint,game.MIN_CHAIN));
+  assert.equal(game.hasAvailableChain(board),true);
+  assert.equal(game.hasLineMatches(board),false);
+ }
+});
