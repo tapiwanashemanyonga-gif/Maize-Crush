@@ -365,3 +365,17 @@ test("timed crop bombs appear on selected endless levels and can be defused befo
 test("bomb placement marks a crop inside a reachable matching chain and round checkpoints safely restore bomb state",()=>{const shape=game.boardShapeForLevel(9),board=game.makeSeededBoard(991,shape),placed=game.placeBombsOnBoard(game.bombLayoutForLevel(9,shape),board);assert.equal(placed.length,1);const bomb=placed[0],chain=game.findHintChain(board);assert.ok(chain.some(cell=>cell.r===bomb.r&&cell.c===bomb.c));assert.ok(game.isPlayableCell(board,bomb.r,bomb.c));const saved=game.normalizeRoundCheckpoint({board,level:9,score:200,moves:7,bombs:placed,bombFailed:false});assert.deepEqual(saved.bombs,placed);assert.equal(saved.bombFailed,false);const invalid=game.normalizeRoundCheckpoint({board,level:9,score:200,moves:7,bombs:[{id:"bad",r:99,c:99,countdown:4}]});assert.deepEqual(invalid.bombs,[]);const expired=game.normalizeRoundCheckpoint({board,level:9,score:200,moves:7,bombs:placed.map(b=>({...b,countdown:0}))});assert.deepEqual(expired.bombs,[])});
 
 test("bomb state is included in undo snapshots, stable checkpoints and Android mirror",()=>{const root=path.join(__dirname,".."),source=fs.readFileSync(path.join(root,"game.js"),"utf8"),android=fs.readFileSync(path.join(root,"android/app/src/main/assets/game.js"),"utf8");assert.match(source,/bombs:normalizeBombs\(input\.bombs,input\.board,level\)/);assert.match(source,/bombs,bombFailed\}\)\)/);assert.match(source,/bombs:bombs\.map\(bomb=>\(\{\.\.\.bomb\}\)\),bombFailed/);assert.match(source,/bombs=G\.normalizeBombs\(s\.bombs,board,level\)/);assert.equal(source,android)});
+
+test("harvest cascade persistence and objective HUD work are deferred until the turn settles",()=>{
+  const root=path.join(__dirname,".."),source=fs.readFileSync(path.join(root,"game.js"),"utf8"),android=fs.readFileSync(path.join(root,"android/app/src/main/assets/game.js"),"utf8");
+  assert.equal(source,android,"browser and Android gameplay runtime must stay byte-identical");
+  const update=source.slice(source.indexOf("function updateStats()"),source.indexOf("function clearCells("));
+  const clear=source.slice(source.indexOf("function clearCells("),source.indexOf("function advanceBombTurn("));
+  const mission=source.slice(source.indexOf("function recordMissionEvent("),source.indexOf("function recordObjectiveEvent("));
+  assert.doesNotMatch(update,/offsetWidth/,"objective animation must not force synchronous layout");
+  assert.match(update,/requestAnimationFrame\(\(\)=>\{if\(card\.isConnected\)/,"objective animation restart must be deferred to a frame");
+  assert.doesNotMatch(clear,/saveStats\(|saveCropJournal\(|saveProgress\(|saveLevelBest\(|updateStats\(/,"cascade iterations must not persist stats or refresh the HUD");
+  assert.match(source,/function persistHarvestTurn\(\)\{saveCropJournal\(\);saveStats\(\);saveProgress\(\);saveLevelBest\(\)\}/);
+  assert.match(clear,/evaluateState\(\);persistHarvestTurn\(\)/,"persistence must run once after the cascade sequence");
+  assert.doesNotMatch(mission,/saveStats\(|saveProgress\(|saveLevelBest\(/,"mission bonus scoring must defer persistence to turn completion");
+});
