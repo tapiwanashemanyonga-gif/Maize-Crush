@@ -169,8 +169,11 @@ test("Harvest Trail renderer pauses off-screen and uses lower-cost mobile render
  assert.match(web,/visibilitychange",\(\)=>setRenderLoop\(trailOpen&&!document\.hidden\)/);
  assert.match(web,/antialias:!mobileDevice/);
  assert.match(web,/mobileDevice\?1:1\.5/);
- assert.match(web,/shadowGenerator=mobileDevice\?null:new BABYLON\.ShadowGenerator\(1024,sun\)/);\n assert.match(web,/scene\.shadowsEnabled=!mobileDevice/);\n assert.match(web,/mesh\.receiveShadows=!mobileDevice/);
- assert.match(web,/shadowGenerator\.useBlurExponentialShadowMap=true/);\n assert.doesNotMatch(web,/shadowGenerator=mobileDevice\?new BABYLON\.ShadowGenerator/,"mobile devices must not allocate a shadow map");
+ assert.match(web,/shadowGenerator=mobileDevice\?null:new BABYLON\.ShadowGenerator\(1024,sun\)/);
+ assert.match(web,/scene\.shadowsEnabled=!mobileDevice/);
+ assert.match(web,/mesh\.receiveShadows=!mobileDevice/);
+ assert.match(web,/shadowGenerator\.useBlurExponentialShadowMap=true/);
+ assert.doesNotMatch(web,/shadowGenerator=mobileDevice\?new BABYLON\.ShadowGenerator/,"mobile devices must not allocate a shadow map");
  assert.doesNotMatch(web,/onBeforeRenderObservable\.add/);
  assert.match(game,/map\.addEventListener\("close",\(\)=>\{if\(window\.HarvestWorld3D\)window\.HarvestWorld3D\.pause\(\)\}\)/);
  assert.match(game,/window\.HarvestWorld3D\.resume\(\)/);
