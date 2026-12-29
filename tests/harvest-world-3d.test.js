@@ -168,7 +168,7 @@ test("Harvest Trail renderer pauses off-screen and uses lower-cost mobile render
  assert.match(web,/function resume\(\)\{trailOpen=true;setRenderLoop\(true\)\}/);
  assert.match(web,/visibilitychange",\(\)=>setRenderLoop\(trailOpen&&!document\.hidden\)/);
  assert.match(web,/antialias:!mobileDevice/);
- assert.match(web,/mobileDevice\?1:1\.5/);
+ assert.match(web,/mobileDevice\?1:1\.5/);\n assert.match(web,/matchMedia\("\(max-width: 900px\), \(pointer: coarse\)"\)/,"tablet and coarse-pointer devices must use mobile rendering settings");\n assert.match(web,/scene\.stopAllAnimations\(\);if\(camera\)camera\.detachControl\(\);if\(shadowGenerator\)\{shadowGenerator\.dispose\(\);shadowGenerator=null\}scene\.dispose\(\)/,"restarting the Trail must dispose old scene and shadow resources before rebuilding");
  assert.match(web,/shadowGenerator=mobileDevice\?null:new BABYLON\.ShadowGenerator\(1024,sun\)/);
  assert.match(web,/scene\.shadowsEnabled=!mobileDevice/);
  assert.match(web,/mesh\.receiveShadows=!mobileDevice/);
