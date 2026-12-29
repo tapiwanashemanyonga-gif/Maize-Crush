@@ -167,9 +167,9 @@ function focusLevel(level,animate){
 }
 function start(canvasId,level){
  const canvas=document.getElementById(canvasId);if(!canvas||!root.BABYLON)return false;
- if(engine){setRenderLoop(false);if(scene&&camera)scene.stopAnimation(camera);engine.dispose();engine=null;scene=null;camera=null;gateMeshes=[]}
+ if(engine){setRenderLoop(false);if(scene){scene.stopAllAnimations();if(camera)camera.detachControl();if(shadowGenerator){shadowGenerator.dispose();shadowGenerator=null}scene.dispose();scene=null;camera=null;gateMeshes=[]}engine.dispose();engine=null}
  trailOpen=false;renderLoopActive=false;renderFrame=null;
- try{mobileDevice=window.matchMedia("(max-width: 700px)").matches;engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:!mobileDevice,alpha:true,powerPreference:mobileDevice?"low-power":"high-performance"});const pixelRatio=Math.max(1,window.devicePixelRatio||1);renderPixelRatio=Math.min(pixelRatio,mobileDevice?1:1.5);engine.setHardwareScalingLevel(1/renderPixelRatio);buildWorld(level||1);focusLevel(level||pageStart,false);renderFrame=()=>{if(scene)scene.render()};if(!resizeBound){window.addEventListener("resize",()=>engine&&engine.resize());resizeBound=true}if(!visibilityBound){document.addEventListener("visibilitychange",()=>setRenderLoop(trailOpen&&!document.hidden));visibilityBound=true}return true}catch(error){console.error("3D Harvest World failed:",error);return false}
+ try{mobileDevice=window.matchMedia("(max-width: 900px), (pointer: coarse)").matches;engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:!mobileDevice,alpha:true,powerPreference:mobileDevice?"low-power":"high-performance"});const pixelRatio=Math.max(1,window.devicePixelRatio||1);renderPixelRatio=Math.min(pixelRatio,mobileDevice?1:1.5);engine.setHardwareScalingLevel(1/renderPixelRatio);buildWorld(level||1);focusLevel(level||pageStart,false);renderFrame=()=>{if(scene)scene.render()};if(!resizeBound){window.addEventListener("resize",()=>engine&&engine.resize());resizeBound=true}if(!visibilityBound){document.addEventListener("visibilitychange",()=>setRenderLoop(trailOpen&&!document.hidden));visibilityBound=true}return true}catch(error){console.error("3D Harvest World failed:",error);return false}
 }
 function getKopjeScreenBounds(){
  if(!engine||!scene||!camera||!terrainAnchor)return[];
